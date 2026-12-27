@@ -124,10 +124,14 @@ export function HarvestPreviewScreen({ onExit }: { onExit: () => void }) {
           <div className="game-feedback-toast" role="status">{hud.feedbackText}</div>
         )}
 
-        <div className="floating-keycap-bar" aria-label="Petunjuk kontrol keyboard preview">
-          <span className="keycap-group"><kbd className="keycap">WASD</kbd> / <kbd className="keycap">Panah</kbd> Lari</span>
-          <span className="keycap-group"><kbd className="keycap accent-a">Spasi</kbd> Tombol A (Ambil, Lempar ke Keranjang)</span>
-          <span className="keycap-group"><kbd className="keycap accent-b">Shift</kbd> Tombol B (Dash, Senggol!)</span>
+        <div className="harvest-keycap-plank" aria-label="Petunjuk kontrol keyboard preview">
+          <span className="harvest-rivet left" aria-hidden="true" />
+          <span className="harvest-rivet right" aria-hidden="true" />
+          <span className="keycap-group"><kbd className="harvest-keycap">WASD</kbd> / <kbd className="harvest-keycap">Panah</kbd> Lari</span>
+          <span className="harvest-plank-sep" aria-hidden="true" />
+          <span className="keycap-group"><kbd className="harvest-keycap accent-a">Spasi</kbd> Tombol A (Ambil, Lempar ke Keranjang)</span>
+          <span className="harvest-plank-sep" aria-hidden="true" />
+          <span className="keycap-group"><kbd className="harvest-keycap accent-b">Shift</kbd> Tombol B (Dash, Senggol!)</span>
         </div>
       </div>
     </section>

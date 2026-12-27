@@ -38,6 +38,26 @@ function CrownBadge() {
   );
 }
 
+function LeafSprig() {
+  return (
+    <svg className="harvest-dial-leaf" viewBox="0 0 32 24" width="26" height="20" aria-hidden="true">
+      <path
+        d="M5 20C3 9 14 2 28 4C26 15 17 22 5 20Z"
+        fill="#49C968"
+        stroke="#274217"
+        strokeWidth="2.4"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M7 19C13 13 19 9 25 6"
+        stroke="#C5FFA0"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
 export function HarvestHudOverlay({
   hud,
   durationSec,
@@ -53,7 +73,7 @@ export function HarvestHudOverlay({
   const r = 32;
   const circ = 2 * Math.PI * r;
   const offset = circ * (1 - timePct);
-  const stroke = hud.isGoldenRush ? "#E04A38" : hud.timeRemainingSec <= 30 ? "#E09A1B" : "#2E9E5B";
+  const stroke = hud.isGoldenRush ? "#D93D32" : hud.timeRemainingSec <= 30 ? "#E09A1B" : "#2D9B5B";
 
   return (
     <header className="kitchen-hud-overlay" aria-label="Papan skor dan waktu Rebut Panen!">
@@ -106,15 +126,20 @@ export function HarvestHudOverlay({
         )}
       </div>
 
-      {/* Right: Matching round Sun-Timer dial + enamel controls */}
-      <div className="hud-right-cluster">
+      {/* Right: Harvest Sun-Dial Timer + riveted orchard wood controls */}
+      <div className="harvest-right-cluster">
         <div
-          className={`egg-timer-dial ${hud.isGoldenRush ? "is-urgent" : ""}`}
+          className={`harvest-sun-dial ${hud.isGoldenRush ? "is-urgent" : ""}`}
           aria-label={`Sisa waktu ${formatClock(hud.timeRemainingSec)}`}
         >
-          <span className="egg-timer-knob" aria-hidden="true" />
-          <svg className="egg-timer-svg" viewBox="0 0 80 80" width="80" height="80" aria-hidden="true">
-            <circle cx="40" cy="40" r={r} fill="none" stroke="#DFCEB4" strokeWidth="7" />
+          <LeafSprig />
+          <span className="harvest-dial-ring" aria-hidden="true" />
+          <svg className="harvest-dial-svg" viewBox="0 0 80 80" width="80" height="80" aria-hidden="true">
+            <circle cx="40" cy="40" r={r} fill="none" stroke="#E8D8B8" strokeWidth="7" />
+            <circle cx="40" cy="8" r="2.2" fill="#9E7B48" />
+            <circle cx="72" cy="40" r="2.2" fill="#9E7B48" />
+            <circle cx="40" cy="72" r="2.2" fill="#9E7B48" />
+            <circle cx="8" cy="40" r="2.2" fill="#9E7B48" />
             <circle
               cx="40"
               cy="40"
@@ -128,21 +153,23 @@ export function HarvestHudOverlay({
               transform="rotate(-90 40 40)"
             />
           </svg>
-          <div className="egg-timer-face">
+          <div className="harvest-dial-face">
             <small>WAKTU</small>
             <strong className="tabular-nums">{formatClock(hud.timeRemainingSec)}</strong>
           </div>
         </div>
 
-        <div className="enamel-tools">
-          <div className="brass-room-tag" title={roomLabel}>
+        <div className="harvest-tools-board">
+          <div className="harvest-wood-tag" title={roomLabel}>
+            <span className="harvest-rivet left" aria-hidden="true" />
+            <span className="harvest-rivet right" aria-hidden="true" />
             <small>{roomLabel}</small>
             <strong className="tabular-nums">{roomValue}</strong>
           </div>
-          <div className="enamel-btn-row">
+          <div className="harvest-btn-row">
             <button
               type="button"
-              className="enamel-btn"
+              className="harvest-wood-btn"
               onClick={onToggleMute}
               aria-label={muted ? "Aktifkan suara" : "Bisukan suara"}
               aria-pressed={muted}
@@ -151,7 +178,7 @@ export function HarvestHudOverlay({
             </button>
             <button
               type="button"
-              className="enamel-btn danger"
+              className="harvest-wood-btn danger"
               onClick={onExit}
               aria-label={exitAriaLabel}
             >

@@ -148,7 +148,7 @@ export function LaptopGameScreen({ snapshot, onToggleMute, onRequestClose }: Lap
 
         {snapshot.status === "countdown" && (
           <div className="game-overlay">
-            <span className="countdown-label">Bersiap memasak!</span>
+            <span className="countdown-label">{isHarvest ? "Bersiap memanen!" : "Bersiap memasak!"}</span>
             <span className="countdown-number tabular-nums">{snapshot.countdownSeconds ?? 3}</span>
           </div>
         )}
@@ -164,16 +164,24 @@ export function LaptopGameScreen({ snapshot, onToggleMute, onRequestClose }: Lap
           </div>
         )}
 
-        {/* Tactile floating bottom legend over sunset sky */}
-        <div className="floating-keycap-bar" aria-label="Petunjuk kontrol">
-          <span className="keycap-group"><kbd className="keycap">Analog</kbd> {isHarvest ? "Lari" : "Gerak"}</span>
-          <span className="keycap-group">
-            <kbd className="keycap accent-a">A</kbd> {isHarvest ? "Ambil, Lempar ke Keranjang" : "Ambil, Potong, Rakit, Antar"}
-          </span>
-          <span className="keycap-group">
-            <kbd className="keycap accent-b">B</kbd> {isHarvest ? "Dash, Senggol!" : "Taruh cepat, Dash"}
-          </span>
-        </div>
+        {/* Tactile floating bottom legend matching each game's theme */}
+        {isHarvest ? (
+          <div className="harvest-keycap-plank" aria-label="Petunjuk kontrol">
+            <span className="harvest-rivet left" aria-hidden="true" />
+            <span className="harvest-rivet right" aria-hidden="true" />
+            <span className="keycap-group"><kbd className="harvest-keycap">Analog</kbd> Lari</span>
+            <span className="harvest-plank-sep" aria-hidden="true" />
+            <span className="keycap-group"><kbd className="harvest-keycap accent-a">A</kbd> Ambil, Lempar ke Keranjang</span>
+            <span className="harvest-plank-sep" aria-hidden="true" />
+            <span className="keycap-group"><kbd className="harvest-keycap accent-b">B</kbd> Dash, Senggol!</span>
+          </div>
+        ) : (
+          <div className="floating-keycap-bar" aria-label="Petunjuk kontrol">
+            <span className="keycap-group"><kbd className="keycap">Analog</kbd> Gerak</span>
+            <span className="keycap-group"><kbd className="keycap accent-a">A</kbd> Ambil, Potong, Rakit, Antar</span>
+            <span className="keycap-group"><kbd className="keycap accent-b">B</kbd> Taruh cepat, Dash</span>
+          </div>
+        )}
       </div>
     </section>
   );
