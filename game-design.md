@@ -1,12 +1,12 @@
-# Game Design Document: Dapur Santai (Game 1 MVP)
+# Game Design Document: Cookmate! (Game 1 MVP)
 
 ## 1. Informasi Dokumen
 
 | Item | Keterangan |
 |---|---|
-| Judul game | **Dapur Santai** |
+| Judul game | **Cookmate!** |
 | Platform | **Mabareng** (layar utama laptop, controller analog smartphone) |
-| Genre / Mode | Party cooking 2D, **Cooperative** |
+| Genre / Mode | Party cooking 3D (Three.js), **Cooperative** |
 | Versi | 0.1 (spesifikasi MVP) |
 | Tanggal | 27 Desember 2026 |
 | Acuan | [PRD.md](./PRD.md) (v0.2), [design.md](./design.md), [architecture.md](./architecture.md) |
@@ -19,7 +19,7 @@
 
 ## 2. Konsep & Pilar Desain
 
-**Dapur Santai** adalah game memasak cooperative berdurasi 3 menit di sebuah **kedai sarapan sore yang hangat**. Semua pemain bekerja sama menyiapkan roti lapis sederhana sebelum waktu habis.
+**Cookmate!** adalah game memasak cooperative berdurasi 3 menit di sebuah **kedai sarapan sore yang hangat**. Semua pemain bekerja sama menyiapkan roti lapis sederhana sebelum waktu habis.
 
 **Prinsip utama:**
 1. **Mudah dipahami dalam 10 detik**: hanya 3 bahan (`Roti`, `Selada`, `Telur`), 1 piring, dan 2 tombol (`A` & `B`).
