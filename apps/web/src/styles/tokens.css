@@ -1,0 +1,55 @@
+:root {
+  /* Neutrals */
+  --color-bg: #F7F6F2;
+  --color-surface: #FFFFFF;
+  --color-surface-muted: #ECECE6;
+  --color-ink: #1F2730;
+  --color-ink-muted: #515B66;
+  --color-border-hair: #D3D6D0;
+  --color-border-soft: #757F8A;
+
+  /* Core & Accent (R-29: 2 cores + 1 accent) */
+  --color-accent: #3D52B8;
+  --color-accent-hover: #314399;
+  --color-accent-tint: #E1E7FE;
+  --color-accent-tint-ink: #2F4199;
+  --color-core-sage: #2B6A56;
+  --color-sage-tint: #D9EEE5;
+  --color-sage-tint-ink: #1F5242;
+  --color-core-navy: #27323F;
+  --color-navy-muted: #CBD4DE;
+
+  /* Semantic Status */
+  --color-host-bg: #FCEFC7;
+  --color-host-ink: #735000;
+  --color-error-bg: #FDE4E4;
+  --color-error-ink: #9C2525;
+  --color-error-solid: #A32929;
+
+  /* Typography */
+  --font-display: "Bricolage Grotesque", system-ui, sans-serif;
+  --font-body: "Rubik", system-ui, sans-serif;
+
+  /* Radii (R-11) */
+  --radius-panel: 20px;
+  --radius-row: 16px;
+  --radius-input: 14px;
+  --radius-btn: 14px;
+  --radius-badge: 8px;
+  --radius-round: 9999px;
+
+  /* Elevation (Modern Cozy Soft Shadows, R-12) */
+  --shadow-card: 0 10px 28px rgba(31, 39, 48, 0.08);
+  --shadow-soft: 0 3px 10px rgba(31, 39, 48, 0.07);
+
+  /* Avatar & Touch Sizes */
+  --avatar-lobby: 60px;
+  --avatar-picker: 46px;
+  --tap-min: 44px;
+  --tap-controller: 56px;
+
+  /* Motion (MOTION 1) */
+  --ease-ui: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur-press: 120ms;
+  --dur-view: 200ms;
+}
