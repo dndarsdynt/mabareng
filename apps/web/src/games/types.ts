@@ -19,9 +19,28 @@ export interface CookingHUDState {
   feedbackText: string | null;
 }
 
+export interface HarvestPlayerHUD {
+  id: string;
+  nickname: string;
+  colorHex: string;
+  score: number;
+  carryingCount: number;
+  isLeader: boolean;
+  connected: boolean;
+}
+
+export interface HarvestHUDState {
+  timeRemainingSec: number;
+  durationSec: number;
+  isGoldenRush: boolean;
+  players: HarvestPlayerHUD[];
+  feedbackText: string | null;
+}
+
 export interface GameHostCallbacks {
   onFinish: (result: GameResult) => void;
   onHudUpdate?: (hud: CookingHUDState) => void;
+  onHarvestHudUpdate?: (hud: HarvestHUDState) => void;
 }
 
 export interface GameInstance {
