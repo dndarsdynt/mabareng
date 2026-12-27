@@ -6,7 +6,8 @@ import { RoomStore } from "./roomStore.js";
 import { registerRoomHandlers } from "./roomHandlers.js";
 
 const httpServer = createServer((req, res) => {
-  if (req.url === "/health") {
+  const path = req.url?.split("?")[0];
+  if (path === "/" || path === "/health") {
     res.writeHead(200, { "Content-Type": "application/json" });
     res.end(JSON.stringify({ ok: true, service: "party-server" }));
     return;
