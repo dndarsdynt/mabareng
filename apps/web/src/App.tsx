@@ -1,17 +1,35 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { ChooseRoleScreen } from "./screens/ChooseRoleScreen";
-import { CookingPreviewScreen } from "./screens/CookingPreviewScreen";
 import { LandingScreen } from "./screens/LandingScreen";
 import { LaptopLobbyScreen } from "./screens/LaptopLobbyScreen";
 import { MobileJoinScreen } from "./screens/MobileJoinScreen";
 import { MobileLobbyScreen } from "./screens/MobileLobbyScreen";
 import { MobileProfileScreen } from "./screens/MobileProfileScreen";
 
+const CookingPreviewScreen = import.meta.env.DEV
+  ? lazy(() =>
+      import("./screens/CookingPreviewScreen").then((m) => ({
+        default: m.CookingPreviewScreen,
+      }))
+    )
+  : null;
+
+const HarvestPreviewScreen = import.meta.env.DEV
+  ? lazy(() =>
+      import("./screens/HarvestPreviewScreen").then((m) => ({
+        default: m.HarvestPreviewScreen,
+      }))
+    )
+  : null;
+
 function parseRoute(pathname: string) {
   const parts = pathname.split("/").filter(Boolean);
   if (parts.length === 0) return { page: "landing" as const };
   if (import.meta.env.DEV && parts[0] === "preview" && parts[1] === "dapur-santai") {
     return { page: "preview_cooking" as const };
+  }
+  if (import.meta.env.DEV && parts[0] === "preview" && parts[1] === "rebut-panen") {
+    return { page: "preview_harvest" as const };
   }
   if (parts[0] === "start") return { page: "start" as const };
   if (parts[0] === "room" && parts[1]) return { page: "room" as const, code: parts[1].toUpperCase() };
@@ -59,7 +77,19 @@ export function App() {
   }
 
   if (route.page === "preview_cooking") {
-    return <CookingPreviewScreen onExit={() => navigate("/")} />;
+    return CookingPreviewScreen ? (
+      <Suspense fallback={null}>
+        <CookingPreviewScreen onExit={() => navigate("/")} />
+      </Suspense>
+    ) : null;
+  }
+
+  if (route.page === "preview_harvest") {
+    return HarvestPreviewScreen ? (
+      <Suspense fallback={null}>
+        <HarvestPreviewScreen onExit={() => navigate("/")} />
+      </Suspense>
+    ) : null;
   }
 
   if (route.page === "start") {

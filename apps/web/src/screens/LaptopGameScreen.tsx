@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import type { ForwardedInput, RoomSnapshot } from "@party/shared";
 import { GameHudOverlay } from "../components/GameHudOverlay";
+import { HarvestHudOverlay } from "../components/HarvestHudOverlay";
 import { loadGameModule } from "../games/registry";
-import type { CookingHUDState, GameInstance } from "../games/types";
+import type { CookingHUDState, GameInstance, HarvestHUDState } from "../games/types";
 import { getSocket } from "../realtime/socketClient";
 
 interface LaptopGameScreenProps {
@@ -23,9 +24,17 @@ export function LaptopGameScreen({ snapshot, onToggleMute, onRequestClose }: Lap
     orders: [],
     feedbackText: null,
   });
+  const [harvestHud, setHarvestHud] = useState<HarvestHUDState>({
+    timeRemainingSec: 90,
+    durationSec: 90,
+    isGoldenRush: false,
+    players: [],
+    feedbackText: null,
+  });
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const gameId = snapshot.selectedGameId ?? "dapur-santai";
+  const isHarvest = gameId === "rebut-panen";
 
   // Mount Phaser module sekali per sesi ronde (tidak remount saat countdown -> playing!)
   useEffect(() => {
@@ -41,6 +50,7 @@ export function LaptopGameScreen({ snapshot, onToggleMute, onRequestClose }: Lap
       const participants = snapshot.players.filter((p) => snapshot.participantIds.includes(p.id));
       const inst = mod.mount(containerRef.current, participants, snapshot.mutedMainAudio, {
         onHudUpdate: (nextHud) => setHud(nextHud),
+        onHarvestHudUpdate: (nextHud) => setHarvestHud(nextHud),
         onFinish: (result) => {
           getSocket().emit("game:finished", result, () => {});
         },
@@ -98,27 +108,41 @@ export function LaptopGameScreen({ snapshot, onToggleMute, onRequestClose }: Lap
   }, [snapshot]);
 
   return (
-    <section className="game-frame" aria-label="Arena permainan Cookmate!">
+    <section className="game-frame" aria-label={isHarvest ? "Arena permainan Rebut Panen!" : "Arena permainan Cookmate!"}>
       {/* Full-bleed Three.js 3D Canvas filling 100% viewport */}
       <div className="game-canvas-wrap">
         {loadError && <div className="alert-error" role="alert">{loadError}</div>}
         <div ref={containerRef} className="game-canvas-host" />
 
-        <GameHudOverlay
-          hud={hud}
-          durationSec={hud.durationSec || 180}
-          roomLabel="ROOM"
-          roomValue={snapshot.code}
-          muted={snapshot.mutedMainAudio}
-          exitLabel="Tutup"
-          exitAriaLabel="Tutup room"
-          onToggleMute={onToggleMute}
-          onExit={onRequestClose}
-        />
+        {isHarvest ? (
+          <HarvestHudOverlay
+            hud={harvestHud}
+            durationSec={harvestHud.durationSec || 90}
+            roomLabel="ROOM"
+            roomValue={snapshot.code}
+            muted={snapshot.mutedMainAudio}
+            exitLabel="Tutup"
+            exitAriaLabel="Tutup room"
+            onToggleMute={onToggleMute}
+            onExit={onRequestClose}
+          />
+        ) : (
+          <GameHudOverlay
+            hud={hud}
+            durationSec={hud.durationSec || 180}
+            roomLabel="ROOM"
+            roomValue={snapshot.code}
+            muted={snapshot.mutedMainAudio}
+            exitLabel="Tutup"
+            exitAriaLabel="Tutup room"
+            onToggleMute={onToggleMute}
+            onExit={onRequestClose}
+          />
+        )}
 
-        {hud.feedbackText && snapshot.status === "playing" && (
+        {(isHarvest ? harvestHud.feedbackText : hud.feedbackText) && snapshot.status === "playing" && (
           <div className="game-feedback-toast" role="status">
-            {hud.feedbackText}
+            {isHarvest ? harvestHud.feedbackText : hud.feedbackText}
           </div>
         )}
 
@@ -142,9 +166,13 @@ export function LaptopGameScreen({ snapshot, onToggleMute, onRequestClose }: Lap
 
         {/* Tactile floating bottom legend over sunset sky */}
         <div className="floating-keycap-bar" aria-label="Petunjuk kontrol">
-          <span className="keycap-group"><kbd className="keycap">Analog</kbd> Gerak</span>
-          <span className="keycap-group"><kbd className="keycap accent-a">A</kbd> Ambil, Potong, Rakit, Antar</span>
-          <span className="keycap-group"><kbd className="keycap accent-b">B</kbd> Taruh cepat, Dash</span>
+          <span className="keycap-group"><kbd className="keycap">Analog</kbd> {isHarvest ? "Lari" : "Gerak"}</span>
+          <span className="keycap-group">
+            <kbd className="keycap accent-a">A</kbd> {isHarvest ? "Ambil, Lempar ke Keranjang" : "Ambil, Potong, Rakit, Antar"}
+          </span>
+          <span className="keycap-group">
+            <kbd className="keycap accent-b">B</kbd> {isHarvest ? "Dash, Senggol!" : "Taruh cepat, Dash"}
+          </span>
         </div>
       </div>
     </section>
