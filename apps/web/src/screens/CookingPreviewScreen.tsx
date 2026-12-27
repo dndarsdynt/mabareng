@@ -120,7 +120,7 @@ export function CookingPreviewScreen({ onExit }: { onExit: () => void }) {
   };
 
   return (
-    <section className="game-frame" aria-label="Pratinjau 3D Dapur Santai">
+    <section className="game-frame" aria-label="Pratinjau 3D Cookmate!">
       <div className="game-canvas-wrap">
         {loadError && <div className="alert-error" role="alert">{loadError}</div>}
         <div ref={containerRef} className="game-canvas-host" />

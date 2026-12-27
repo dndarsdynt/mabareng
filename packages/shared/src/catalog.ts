@@ -16,7 +16,7 @@ export interface GameCatalogMeta {
 export const GAME_CATALOG: readonly GameCatalogMeta[] = [
   {
     id: "dapur-santai",
-    title: "Dapur Santai",
+    title: "Cookmate!",
     shortDesc: "Masak dan antarkan pesanan bareng sebelum waktu habis.",
     category: "cooperative",
     modeLabel: "Cooperative",

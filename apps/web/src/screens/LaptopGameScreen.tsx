@@ -98,7 +98,7 @@ export function LaptopGameScreen({ snapshot, onToggleMute, onRequestClose }: Lap
   }, [snapshot]);
 
   return (
-    <section className="game-frame" aria-label="Arena permainan Dapur Santai">
+    <section className="game-frame" aria-label="Arena permainan Cookmate!">
       {/* Full-bleed Three.js 3D Canvas filling 100% viewport */}
       <div className="game-canvas-wrap">
         {loadError && <div className="alert-error" role="alert">{loadError}</div>}
