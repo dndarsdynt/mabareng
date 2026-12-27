@@ -43,6 +43,9 @@ export function MobileControllerScreen({
   const isHost = me.role === "host";
   const inCatalog = snapshot.status === "catalog";
   const inSelecting = snapshot.status === "selecting_players";
+  const inResults = snapshot.status === "results";
+  const inRound = snapshot.status === "countdown" || snapshot.status === "playing" || snapshot.status === "paused";
+  const isParticipant = snapshot.participantIds.includes(me.id);
   const highlightedGame = GAME_CATALOG[snapshot.catalogIndex] ?? GAME_CATALOG[0];
   const detailGame = getCatalogGame(snapshot.selectedGameId);
 
@@ -178,6 +181,69 @@ export function MobileControllerScreen({
     );
   }
 
+  // Layar Hasil di HP (Host: Main Ulang / Kembali ke Katalog; Pemain: Menunggu)
+  if (inResults) {
+    return (
+      <div className="rotate-overlay surface-navy">
+        <AvatarCircle avatarId={me.avatarId} initial={me.nickname} size={64} />
+        <Badge tone={isHost ? "host" : "mint"}>{isHost ? "Host · Hasil Ronde" : "Ronde Selesai"}</Badge>
+        <h1 style={{ fontSize: "1.65rem", color: "#FFFFFF" }}>
+          Skor: {snapshot.lastResult?.score ?? 0}
+        </h1>
+        {actionError && <div className="alert-error" role="alert">{actionError}</div>}
+        {isHost ? (
+          <div style={{ display: "flex", flexDirection: "column", gap: 10, width: "100%", maxWidth: 320 }}>
+            <Button
+              variant="primary"
+              fullWidth
+              onClick={() => {
+                setActionError(null);
+                getSocket().emit("round:replay", (ack) => {
+                  if (!ack.ok) setActionError(ack.error.message);
+                });
+              }}
+            >
+              Main Ulang
+            </Button>
+            <Button
+              variant="surface"
+              fullWidth
+              onClick={() => getSocket().emit("round:return_catalog", () => {})}
+            >
+              Kembali ke Katalog
+            </Button>
+          </div>
+        ) : (
+          <p style={{ color: "var(--color-navy-muted)", maxWidth: "32ch" }}>
+            Lihat skor di layar laptop. Menunggu Host memilih ronde berikutnya.
+          </p>
+        )}
+      </div>
+    );
+  }
+
+  // Penunggu saat ronde aktif (FR-025)
+  if (inRound && !isParticipant) {
+    return (
+      <div className="rotate-overlay surface-navy">
+        <AvatarCircle avatarId={me.avatarId} initial={me.nickname} size={64} />
+        <Badge tone="info">Penunggu</Badge>
+        <h1 style={{ fontSize: "1.5rem", color: "#FFFFFF" }}>Ronde sedang berlangsung</h1>
+        <p style={{ color: "var(--color-navy-muted)", maxWidth: "32ch" }}>
+          Kamu akan ikut di ronde berikutnya setelah permainan ini selesai.
+        </p>
+        {isHost && (
+          <Button
+            variant="danger"
+            onClick={() => getSocket().emit("round:end_early", () => {})}
+          >
+            Akhiri Ronde
+          </Button>
+        )}
+      </div>
+    );
+  }
+
   // Non-host menunggu saat katalog / pemilihan peserta (PRD Bagian 17).
   if ((inCatalog || inSelecting) && !isHost) {
     return (
@@ -235,9 +301,12 @@ export function MobileControllerScreen({
           players={snapshot.players}
           myPlayerId={me.id}
           controllerTestActive={snapshot.controllerTestActive}
+          inActiveRound={inRound}
           onToggleMainMute={onToggleMainMute}
           onToggleLocalMute={() => setLocalMuted((m) => !m)}
           onToggleTestArena={onToggleTestArena}
+          onEndRound={() => getSocket().emit("round:end_early", () => {})}
+          onReturnCatalog={() => getSocket().emit("round:return_catalog", () => {})}
           onKickPlayer={onKickPlayer}
           onLeaveRoom={onLeaveRoom}
           onBackToLobby={onBackToLobby}
@@ -275,12 +344,12 @@ export function MobileControllerScreen({
           <button
             type="button"
             className={`action-btn action-b ${pressedB ? "pressed" : ""}`}
-            aria-label={inCatalog && isHost ? "Tombol B (Kembali)" : "Tombol B (Taruh atau Batal)"}
+            aria-label={inCatalog && isHost ? "Tombol B (Kembali)" : "Tombol B (Taruh atau Dash)"}
             aria-pressed={pressedB}
             {...makeButtonHandlers("action_b")}
           >
             <span>B</span>
-            <small>{inCatalog && isHost ? "Kembali" : "Taruh"}</small>
+            <small>{inCatalog && isHost ? "Kembali" : "Dash"}</small>
           </button>
           <button
             type="button"

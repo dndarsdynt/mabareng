@@ -7,6 +7,8 @@ import { ControllerTestArena } from "../components/ControllerTestArena";
 import { HeaderBar } from "../components/HeaderBar";
 import { PlayerRow } from "../components/PlayerRow";
 import { LaptopCatalogScreen } from "./LaptopCatalogScreen";
+import { LaptopGameScreen } from "./LaptopGameScreen";
+import { LaptopResultScreen } from "./LaptopResultScreen";
 import { clearScreenToken, getScreenToken } from "../realtime/session";
 import { getSocket } from "../realtime/socketClient";
 import { useRoomEvents } from "../realtime/useRoom";
@@ -98,15 +100,30 @@ export function LaptopLobbyScreen({ code, onGoHome }: LaptopLobbyScreenProps) {
     window.location.origin;
   const joinUrl = `${publicOrigin}/join/${code.toUpperCase()}`;
 
-  return (
-    <div className="app-shell">
-      <HeaderBar
-        onNavigateHome={() => closeDialogRef.current?.showModal()}
-        muted={snapshot?.mutedMainAudio ?? false}
-        onToggleMute={snapshot ? handleToggleMute : undefined}
-        onCloseRoom={snapshot ? () => closeDialogRef.current?.showModal() : undefined}
-      />
+  const isFullscreenGame =
+    snapshot !== null &&
+    (snapshot.status === "countdown" ||
+      snapshot.status === "playing" ||
+      snapshot.status === "paused");
 
+  return (
+    <div className={isFullscreenGame ? "game-fullscreen-shell surface-navy" : "app-shell"}>
+      {!isFullscreenGame && (
+        <HeaderBar
+          onNavigateHome={() => closeDialogRef.current?.showModal()}
+          muted={snapshot?.mutedMainAudio ?? false}
+          onToggleMute={snapshot ? handleToggleMute : undefined}
+          onCloseRoom={snapshot ? () => closeDialogRef.current?.showModal() : undefined}
+        />
+      )}
+
+      {isFullscreenGame && snapshot ? (
+        <LaptopGameScreen
+          snapshot={snapshot}
+          onToggleMute={handleToggleMute}
+          onRequestClose={() => closeDialogRef.current?.showModal()}
+        />
+      ) : (
       <main className="page-main">
         {notice && (
           <div className="alert-notice" role="status" style={{ marginBottom: 16 }}>
@@ -138,11 +155,18 @@ export function LaptopLobbyScreen({ code, onGoHome }: LaptopLobbyScreenProps) {
           </div>
         )}
 
+        {snapshot && snapshot.status === "results" && (
+          <LaptopResultScreen snapshot={snapshot} />
+        )}
+
         {snapshot && (snapshot.status === "catalog" || snapshot.status === "selecting_players") && (
           <LaptopCatalogScreen snapshot={snapshot} notice={notice} />
         )}
 
-        {snapshot && snapshot.status !== "catalog" && snapshot.status !== "selecting_players" && (
+        {snapshot &&
+          snapshot.status !== "catalog" &&
+          snapshot.status !== "selecting_players" &&
+          snapshot.status !== "results" && (
           <div className="lobby-split">
             <section className="card card-active qr-card" aria-labelledby="qr-heading">
               <h2 id="qr-heading" style={{ fontSize: "1.35rem" }}>
@@ -234,6 +258,7 @@ export function LaptopLobbyScreen({ code, onGoHome }: LaptopLobbyScreenProps) {
           </div>
         )}
       </main>
+      )}
 
       <dialog ref={closeDialogRef} className="confirm-dialog" aria-labelledby="close-room-title">
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>

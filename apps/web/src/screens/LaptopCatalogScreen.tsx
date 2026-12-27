@@ -76,17 +76,29 @@ export function LaptopCatalogScreen({ snapshot, notice }: LaptopCatalogScreenPro
         {notice && <div className="alert-notice" role="status">{notice}</div>}
 
         <div className="card detail-card">
-          <div
-            className="detail-preview"
-            style={{ backgroundColor: "var(--color-core-navy)", color: "var(--color-navy-muted)" }}
-          >
-            <span style={{ fontFamily: "var(--font-display)", fontSize: "1.25rem", fontWeight: 700 }}>
-              [PREVIEW: {selectedGame.title.toUpperCase()}]
-            </span>
-            <span style={{ fontSize: "0.875rem" }}>
-              {selectedGame.status === "ready" ? "Siap dimainkan" : "Aset & gameplay 2D menyusul di Tahap 4"}
-            </span>
-          </div>
+          {selectedGame.thumbnailUrl ? (
+            <div className="detail-preview has-image">
+              <img
+                src={selectedGame.thumbnailUrl}
+                alt={`Preview ${selectedGame.title}`}
+                width={640}
+                height={360}
+                style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+              />
+            </div>
+          ) : (
+            <div
+              className="detail-preview"
+              style={{ backgroundColor: "var(--color-core-navy)", color: "var(--color-navy-muted)" }}
+            >
+              <span style={{ fontFamily: "var(--font-display)", fontSize: "1.25rem", fontWeight: 700 }}>
+                [PREVIEW: {selectedGame.title.toUpperCase()}]
+              </span>
+              <span style={{ fontSize: "0.875rem" }}>
+                {selectedGame.status === "ready" ? "Siap dimainkan" : "Modul game rencana berikutnya"}
+              </span>
+            </div>
+          )}
 
           <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>

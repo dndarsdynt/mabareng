@@ -70,7 +70,15 @@ export function MobileLobbyScreen({ code, onExit }: MobileLobbyScreenProps) {
       if (next.code === code.toUpperCase()) {
         setSnapshot(next);
         setLoading(false);
-        if (next.controllerTestActive || next.status === "catalog" || next.status === "selecting_players") {
+        if (
+          next.controllerTestActive ||
+          next.status === "catalog" ||
+          next.status === "selecting_players" ||
+          next.status === "countdown" ||
+          next.status === "playing" ||
+          next.status === "paused" ||
+          next.status === "results"
+        ) {
           setControllerOpen(true);
         }
       }

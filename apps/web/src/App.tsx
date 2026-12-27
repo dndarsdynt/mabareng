@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { ChooseRoleScreen } from "./screens/ChooseRoleScreen";
+import { CookingPreviewScreen } from "./screens/CookingPreviewScreen";
 import { LandingScreen } from "./screens/LandingScreen";
 import { LaptopLobbyScreen } from "./screens/LaptopLobbyScreen";
 import { MobileJoinScreen } from "./screens/MobileJoinScreen";
@@ -9,6 +10,9 @@ import { MobileProfileScreen } from "./screens/MobileProfileScreen";
 function parseRoute(pathname: string) {
   const parts = pathname.split("/").filter(Boolean);
   if (parts.length === 0) return { page: "landing" as const };
+  if (import.meta.env.DEV && parts[0] === "preview" && parts[1] === "dapur-santai") {
+    return { page: "preview_cooking" as const };
+  }
   if (parts[0] === "start") return { page: "start" as const };
   if (parts[0] === "room" && parts[1]) return { page: "room" as const, code: parts[1].toUpperCase() };
   if (parts[0] === "join" && parts[1]) return { page: "profile" as const, code: parts[1].toUpperCase() };
@@ -52,6 +56,10 @@ export function App() {
         />
       </>
     );
+  }
+
+  if (route.page === "preview_cooking") {
+    return <CookingPreviewScreen onExit={() => navigate("/")} />;
   }
 
   if (route.page === "start") {

@@ -15,17 +15,29 @@ export function GameCard({ game, selected, playerCount }: GameCardProps) {
       className={`game-card ${selected ? "selected" : ""}`}
       aria-current={selected ? "true" : undefined}
     >
-      <div
-        className="game-card-preview"
-        style={{
-          backgroundColor: selected ? "var(--color-core-navy)" : game.accentTintHex,
-          color: selected ? "var(--color-navy-muted)" : game.accentInkHex,
-        }}
-      >
-        <span style={{ fontSize: "0.75rem", fontWeight: 700, letterSpacing: "0.06em" }}>
-          {game.status === "ready" ? "[PREVIEW GAME]" : `[${game.id === "dapur-santai" ? "TAHAP 4" : "RENCANA MODUL"}]`}
-        </span>
-      </div>
+      {game.thumbnailUrl ? (
+        <div className="game-card-preview has-image">
+          <img
+            src={game.thumbnailUrl}
+            alt={`Ilustrasi permainan ${game.title}`}
+            width={480}
+            height={270}
+            style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+          />
+        </div>
+      ) : (
+        <div
+          className="game-card-preview"
+          style={{
+            backgroundColor: selected ? "var(--color-core-navy)" : game.accentTintHex,
+            color: selected ? "var(--color-navy-muted)" : game.accentInkHex,
+          }}
+        >
+          <span style={{ fontSize: "0.75rem", fontWeight: 700, letterSpacing: "0.06em" }}>
+            {game.status === "ready" ? "[PREVIEW GAME]" : "[RENCANA MODUL]"}
+          </span>
+        </div>
+      )}
 
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
         <Badge tone="info">

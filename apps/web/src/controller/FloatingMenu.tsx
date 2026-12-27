@@ -9,9 +9,12 @@ interface FloatingMenuProps {
   players: PublicPlayer[];
   myPlayerId: string;
   controllerTestActive: boolean;
+  inActiveRound?: boolean;
   onToggleMainMute: () => void;
   onToggleLocalMute: () => void;
   onToggleTestArena: () => void;
+  onEndRound?: () => void;
+  onReturnCatalog?: () => void;
   onKickPlayer: (player: PublicPlayer) => void;
   onLeaveRoom: () => void;
   onBackToLobby: () => void;
@@ -24,9 +27,12 @@ export function FloatingMenu({
   players,
   myPlayerId,
   controllerTestActive,
+  inActiveRound = false,
   onToggleMainMute,
   onToggleLocalMute,
   onToggleTestArena,
+  onEndRound,
+  onReturnCatalog,
   onKickPlayer,
   onLeaveRoom,
   onBackToLobby,
@@ -140,16 +146,42 @@ export function FloatingMenu({
                   <Button variant="surface" fullWidth onClick={onToggleMainMute}>
                     {mutedMainAudio ? "Aktifkan Audio Laptop" : "Bisukan Audio Laptop"}
                   </Button>
-                  <Button
-                    variant="surface"
-                    fullWidth
-                    onClick={() => {
-                      onToggleTestArena();
-                      dialogRef.current?.close();
-                    }}
-                  >
-                    {controllerTestActive ? "Tutup Arena Uji di Laptop" : "Buka Arena Uji di Laptop"}
-                  </Button>
+                  {inActiveRound && onEndRound && (
+                    <Button
+                      variant="surface"
+                      fullWidth
+                      onClick={() => {
+                        onEndRound();
+                        dialogRef.current?.close();
+                      }}
+                    >
+                      Akhiri Ronde & ke Katalog
+                    </Button>
+                  )}
+                  {!inActiveRound && onReturnCatalog && (
+                    <Button
+                      variant="surface"
+                      fullWidth
+                      onClick={() => {
+                        onReturnCatalog();
+                        dialogRef.current?.close();
+                      }}
+                    >
+                      Kembali ke Katalog
+                    </Button>
+                  )}
+                  {!inActiveRound && (
+                    <Button
+                      variant="surface"
+                      fullWidth
+                      onClick={() => {
+                        onToggleTestArena();
+                        dialogRef.current?.close();
+                      }}
+                    >
+                      {controllerTestActive ? "Tutup Arena Uji di Laptop" : "Buka Arena Uji di Laptop"}
+                    </Button>
+                  )}
                   <Button
                     variant="surface"
                     fullWidth
