@@ -7,24 +7,32 @@ export type StationKind =
   | "serve"
   | "trash"
   | "crate_bread"
+  | "crate_bun"
+  | "crate_croissant"
   | "crate_lettuce"
-  | "crate_egg";
+  | "crate_onion"
+  | "crate_tomato"
+  | "crate_cheese"
+  | "crate_egg"
+  | "crate_patty"
+  | "crate_mushroom";
 
-export const GRID_COLS = 12;
-export const GRID_ROWS = 7;
+export const GRID_COLS = 14;
+export const GRID_ROWS = 8;
 export const TILE_SIZE = 80;
-export const ARENA_WIDTH = GRID_COLS * TILE_SIZE; // 960
-export const ARENA_HEIGHT = GRID_ROWS * TILE_SIZE; // 560
+export const ARENA_WIDTH = GRID_COLS * TILE_SIZE;
+export const ARENA_HEIGHT = GRID_ROWS * TILE_SIZE;
 
-// Peta Dapur Sore 12x7 persis sesuai game-design.md Bagian 5
+// Dapur Bistro Lega 14x8: 3 jenis roti + 7 bahan lain + 4 kompor + 3 talenan + 2 piring + 2 loket + 2 sampah
 const MAP_ROWS = [
-  "MKKMTTMPPMLL",
-  "M..........M",
-  "R..........M",
-  "S...MM.....M",
-  "E..........M",
-  "M..........B",
-  "MMMMMMMMMMMM",
+  "MKKKMTTMPPMLLM",
+  "R............O",
+  "U............C",
+  "N...MM..MM...E",
+  "S...MT..KM...D",
+  "W............J",
+  "B............B",
+  "MMMMMMMMMMMMMM",
 ] as const;
 
 export function charToStation(ch: string): StationKind {
@@ -36,8 +44,15 @@ export function charToStation(ch: string): StationKind {
     case "L": return "serve";
     case "B": return "trash";
     case "R": return "crate_bread";
+    case "U": return "crate_bun";
+    case "N": return "crate_croissant";
     case "S": return "crate_lettuce";
+    case "W": return "crate_onion";
+    case "O": return "crate_tomato";
+    case "C": return "crate_cheese";
     case "E": return "crate_egg";
+    case "D": return "crate_patty";
+    case "J": return "crate_mushroom";
     default: return "floor";
   }
 }
@@ -47,16 +62,16 @@ export function buildLevelGrid(): StationKind[][] {
 }
 
 export const CHEF_SPAWNS: readonly { col: number; row: number; spriteKey: string }[] = [
-  { col: 3, row: 2, spriteKey: "chef_blue" },
-  { col: 8, row: 2, spriteKey: "chef_green" },
-  { col: 3, row: 4, spriteKey: "chef_yellow" },
-  { col: 8, row: 4, spriteKey: "chef_coral" },
+  { col: 2, row: 2, spriteKey: "chef_blue" },
+  { col: 11, row: 2, spriteKey: "chef_green" },
+  { col: 2, row: 5, spriteKey: "chef_yellow" },
+  { col: 11, row: 5, spriteKey: "chef_coral" },
 ] as const;
 
 export const ROUND_DURATION_SEC = 180;
-export const CHOP_DURATION_SEC = 2.0;
+export const CHOP_DURATION_SEC = 1.8;
 export const COOK_DURATION_SEC = 4.0;
-export const BURN_DURATION_SEC = 11.0;
+export const BURN_DURATION_SEC = 12.0;
 export const MAX_ACTIVE_ORDERS = 3;
-export const FAST_BONUS_POINTS = 30;
+export const FAST_BONUS_POINTS = 35;
 export const EXPIRED_PENALTY_POINTS = 20;

@@ -1,4 +1,79 @@
 // Synthesizer Web Audio ringan (tanpa file audio besar, menghormati mutedMainAudio).
+export function playCelebrationFanfare(stars = 3, isCompetitive = false) {
+  try {
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    if (ctx.state === "suspended") {
+      void ctx.resume().catch(() => {});
+    }
+
+    const playNote = (
+      freq: number,
+      delay: number,
+      dur: number,
+      type: OscillatorType,
+      gainVal: number,
+      slideTo?: number
+    ) => {
+      const start = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, start);
+      if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, start + dur);
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.linearRampToValueAtTime(gainVal, start + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + dur + 0.02);
+    };
+
+    // Celebratory chord fanfare
+    const melody = isCompetitive
+      ? [523.25, 659.25, 783.99, 1046.5, 1318.5]
+      : [440, 554.37, 659.25, 880, 1108.73];
+    melody.forEach((f, idx) => {
+      playNote(f, idx * 0.095, idx === melody.length - 1 ? 0.52 : 0.18, "triangle", 0.11);
+    });
+
+    // Subtle sparkle pop ticks matching earned stars
+    const count = isCompetitive ? 3 : Math.max(0, Math.min(3, stars));
+    for (let s = 0; s < count; s++) {
+      playNote(987 + s * 220, 0.55 + s * 0.16, 0.14, "sine", 0.08, 1320 + s * 260);
+    }
+
+    // Soft confetti pop noise burst
+    const bufSize = Math.floor(ctx.sampleRate * 0.18);
+    const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < bufSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.05));
+    }
+    const noise = ctx.createBufferSource();
+    noise.buffer = buf;
+    const filter = ctx.createBiquadFilter();
+    filter.type = "highpass";
+    filter.frequency.value = 1800;
+    const ng = ctx.createGain();
+    ng.gain.value = 0.06;
+    noise.connect(filter);
+    filter.connect(ng);
+    ng.connect(ctx.destination);
+    noise.start(ctx.currentTime + 0.04);
+
+    setTimeout(() => {
+      void ctx.close().catch(() => {});
+    }, 1800);
+  } catch {
+    // Ignore audio errors when autoplay is blocked
+  }
+}
+
 export class CookingSound {
   private ctx: AudioContext | null = null;
   private muted = false;
@@ -56,6 +131,10 @@ export class CookingSound {
     this.tone(180, 0.05, "square", 0.04, 90);
   }
 
+  playReady() {
+    this.tone(660, 0.10, "sine", 0.08, 880);
+  }
+
   playServeOk() {
     this.tone(523, 0.12, "triangle", 0.1);
     setTimeout(() => this.tone(659, 0.14, "triangle", 0.1), 80);
@@ -67,9 +146,6 @@ export class CookingSound {
   }
 
   playFinish() {
-    this.tone(523, 0.16, "triangle", 0.11);
-    setTimeout(() => this.tone(659, 0.16, "triangle", 0.11), 120);
-    setTimeout(() => this.tone(784, 0.16, "triangle", 0.11), 240);
-    setTimeout(() => this.tone(1046, 0.34, "triangle", 0.13), 360);
+    playCelebrationFanfare(3, false);
   }
 }
