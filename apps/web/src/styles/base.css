@@ -1632,88 +1632,263 @@ button:disabled {
   border: 1.5px solid var(--color-border-hair);
 }
 
-/* ===== Rebut Panen! Live Orchard Leaderboard Tags ===== */
+/* ===== Rebut Panen! Hanging Orchard Bunting Scoreboard ===== */
 .harvest-board-wrap {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 8px;
-  padding-top: 14px;
-  max-width: min(62vw, 760px);
+  gap: 10px;
+  padding-top: 8px;
+  max-width: min(64vw, 820px);
+}
+
+.harvest-rope-row {
+  position: relative;
+  display: inline-flex;
+  align-items: flex-start;
+  padding: 12px 14px 4px;
+}
+
+.harvest-rope-line {
+  position: absolute;
+  top: 10px;
+  left: 0;
+  right: 0;
+  height: 5px;
+  border-radius: 999px;
+  background: repeating-linear-gradient(
+    -52deg,
+    #8b5a2b 0px,
+    #8b5a2b 6px,
+    #633c18 6px,
+    #633c18 10px
+  );
+  border: 1.5px solid #3c220c;
+  box-shadow: 0 3px 6px rgba(18, 28, 38, 0.34);
+  z-index: 0;
+}
+
+.harvest-rope-line::before,
+.harvest-rope-line::after {
+  content: "";
+  position: absolute;
+  top: -5px;
+  width: 11px;
+  height: 11px;
+  border-radius: 999px;
+  background: radial-gradient(circle at 35% 35%, #f5c96b, #a86c1c);
+  border: 1.8px solid #3c220c;
+}
+
+.harvest-rope-line::before {
+  left: -4px;
+}
+
+.harvest-rope-line::after {
+  right: -4px;
 }
 
 .harvest-board-list {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  align-items: flex-start;
+  gap: 10px;
 }
 
-.harvest-rank-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 7px 13px 7px 10px;
-  border-radius: 10px;
-  background: linear-gradient(180deg, #fffaf0 0%, #f1e0c1 100%);
-  border: 2px solid #5a3818;
-  box-shadow: 0 3px 0 #38210d, 0 8px 14px rgba(10, 16, 22, 0.30);
-  color: #231b14;
-  font-size: 0.9rem;
-  font-weight: 700;
+.harvest-pennant {
+  position: relative;
+  min-width: 142px;
+  margin-top: 2px;
+  border-radius: 6px 6px 12px 12px;
+  background: linear-gradient(180deg, #fffdf6 0%, #f4e4c4 100%);
+  border: 2.2px solid #4a2d12;
+  box-shadow: 0 4px 0 #331d09, 0 10px 18px rgba(14, 24, 34, 0.30);
+  transform-origin: top center;
+  overflow: visible;
+  transition: transform 0.2s var(--ease-ui), box-shadow 0.2s var(--ease-ui);
 }
 
-.harvest-rank-tag.is-leader {
-  background: linear-gradient(180deg, #fff2be 0%, #f5cd5e 100%);
-  border-color: #7d4e06;
-  box-shadow: 0 3px 0 #523203, 0 8px 16px rgba(10, 16, 22, 0.34);
+.harvest-pennant.tilt-left {
+  transform: rotate(-1.4deg);
 }
 
-.harvest-rank-tag.is-offline {
-  opacity: 0.6;
+.harvest-pennant.tilt-right {
+  transform: rotate(1.2deg);
 }
 
-.harvest-rank-pos {
-  font-size: 0.72rem;
-  font-weight: 800;
-  color: #6b4e30;
+.harvest-pennant.is-leader {
+  min-width: 162px;
+  margin-top: 0;
+  background: linear-gradient(180deg, #fff3b8 0%, #f5c342 100%);
+  border: 2.5px solid #593302;
+  box-shadow: 0 5px 0 #3d2202, 0 12px 22px rgba(24, 20, 10, 0.38);
+  transform: rotate(-0.6deg) translateY(2px);
+  z-index: 2;
 }
 
-.harvest-rank-tag.is-leader .harvest-rank-pos {
-  color: #5c3700;
+.harvest-pennant.is-offline {
+  opacity: 0.62;
+  border-style: dashed;
 }
 
-.harvest-rank-dot {
+.harvest-crown-svg {
+  position: absolute;
+  top: -19px;
+  left: -9px;
+  transform: rotate(-16deg);
+  filter: drop-shadow(0 2px 3px rgba(34, 18, 2, 0.42));
+  z-index: 4;
+  pointer-events: none;
+}
+
+.harvest-pennant-pin {
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  transform: translateX(-50%);
   width: 11px;
   height: 11px;
-  border-radius: 9999px;
-  border: 1.5px solid #231b14;
-  flex-shrink: 0;
+  border-radius: 999px;
+  background: radial-gradient(circle at 35% 32%, #fff1a8 0%, #d49622 65%, #7c4f0a 100%);
+  border: 1.8px solid #3c220c;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  z-index: 3;
 }
 
-.harvest-rank-name {
-  max-width: 110px;
+.harvest-pennant-ribbon {
+  height: 8px;
+  background: var(--team-color, #4f74f2);
+  border-bottom: 1.5px solid rgba(35, 22, 10, 0.35);
+  border-radius: 3.5px 3.5px 0 0;
+}
+
+.harvest-pennant.is-leader .harvest-pennant-ribbon {
+  height: 9px;
+}
+
+.harvest-pennant-body {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px 8px 8px;
+}
+
+.harvest-pennant-rank {
+  width: 21px;
+  height: 21px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #1f2730;
+  color: #fff9ec;
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  font-weight: 800;
+  flex-shrink: 0;
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.16);
+}
+
+.harvest-pennant.is-leader .harvest-pennant-rank {
+  width: 23px;
+  height: 23px;
+  background: #3d2202;
+  color: #ffe37a;
+}
+
+.harvest-pennant-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.harvest-pennant-name {
+  max-width: 92px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  font-size: 0.86rem;
+  font-weight: 800;
+  line-height: 1.1;
+  color: #26180d;
 }
 
-.harvest-rank-score {
+.harvest-pennant.is-leader .harvest-pennant-name {
+  max-width: 102px;
+  font-size: 0.92rem;
+  color: #2b1806;
+}
+
+.harvest-carry-pips {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.harvest-carry-pip {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(74, 45, 18, 0.16);
+  border: 1.4px solid rgba(74, 45, 18, 0.45);
+}
+
+.harvest-carry-pip.is-filled {
+  border-color: #26180d;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+.harvest-pennant-score {
+  min-width: 34px;
+  padding: 4px 7px;
+  border-radius: 6px;
+  text-align: center;
   font-family: var(--font-display);
-  font-size: 1.08rem;
+  font-size: 1.06rem;
   font-weight: 800;
-  margin-left: 2px;
-  color: #1f2730;
+  line-height: 1;
+  background: #232c35;
+  color: #fff9eb;
+  border: 1.5px solid #12171d;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.harvest-pennant.is-leader .harvest-pennant-score {
+  min-width: 40px;
+  padding: 5px 8px;
+  font-size: 1.2rem;
+  background: #1f2730;
+  color: #ffe36e;
+  border-color: #3b2204;
 }
 
 .harvest-rush-ribbon {
-  padding: 5px 14px;
-  border-radius: 6px;
-  background: #b83530;
+  position: relative;
+  margin-left: 14px;
+  padding: 6px 18px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #d6453a 0%, #ad2f27 100%);
   border: 2px solid #fff3d6;
-  box-shadow: 0 3px 0 #5e1714;
+  box-shadow: 0 3px 0 #5e1714, 0 8px 14px rgba(20, 10, 8, 0.34);
   color: #ffffff;
   font-family: var(--font-display);
   font-size: 0.85rem;
   font-weight: 800;
   letter-spacing: 0.04em;
+  transform: rotate(-1.2deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .harvest-pennant,
+  .harvest-pennant.tilt-left,
+  .harvest-pennant.tilt-right,
+  .harvest-pennant.is-leader,
+  .harvest-rush-ribbon {
+    transform: none;
+    transition: none;
+  }
 }

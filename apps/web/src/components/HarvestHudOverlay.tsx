@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { SoundIcon } from "./Icons";
 import type { HarvestHUDState } from "../games/types";
 
@@ -20,6 +21,23 @@ function formatClock(sec: number): string {
   return `${m}:${rem.toString().padStart(2, "0")}`;
 }
 
+function CrownBadge() {
+  return (
+    <svg className="harvest-crown-svg" viewBox="0 0 28 20" width="24" height="17" aria-hidden="true">
+      <path
+        d="M3 16L2 6L9 10L14 2L19 10L26 6L25 16C25 17.1 24.1 18 23 18H5C3.9 18 3 17.1 3 16Z"
+        fill="#FFD54A"
+        stroke="#4A2A06"
+        strokeWidth="2.2"
+        strokeLinejoin="round"
+      />
+      <circle cx="14" cy="13" r="1.8" fill="#E04A38" />
+      <circle cx="7.5" cy="13.5" r="1.2" fill="#329F6E" />
+      <circle cx="20.5" cy="13.5" r="1.2" fill="#3D6DEB" />
+    </svg>
+  );
+}
+
 export function HarvestHudOverlay({
   hud,
   durationSec,
@@ -39,20 +57,47 @@ export function HarvestHudOverlay({
 
   return (
     <header className="kitchen-hud-overlay" aria-label="Papan skor dan waktu Rebut Panen!">
-      {/* Left: Compact wooden-and-ribbon live leaderboard tags */}
+      {/* Left: Hanging orchard bunting pennants strung along a hemp twine rope */}
       <div className="harvest-board-wrap" aria-live="polite">
-        <div className="harvest-board-list">
-          {hud.players.map((p, idx) => (
-            <div
-              key={p.id}
-              className={`harvest-rank-tag ${p.isLeader ? "is-leader" : ""} ${!p.connected ? "is-offline" : ""}`}
-            >
-              <span className="harvest-rank-pos tabular-nums">#{idx + 1}</span>
-              <span className="harvest-rank-dot" style={{ backgroundColor: p.colorHex }} aria-hidden="true" />
-              <span className="harvest-rank-name">{p.nickname}</span>
-              <strong className="harvest-rank-score tabular-nums">{p.score}</strong>
-            </div>
-          ))}
+        <div className="harvest-rope-row">
+          <span className="harvest-rope-line" aria-hidden="true" />
+          <div className="harvest-board-list">
+            {hud.players.map((p, idx) => {
+              const carry = Math.max(0, Math.min(3, p.carryingCount ?? 0));
+              const tiltClass = idx % 2 === 0 ? "tilt-left" : "tilt-right";
+              return (
+                <article
+                  key={p.id}
+                  className={`harvest-pennant ${tiltClass} ${p.isLeader ? "is-leader" : ""} ${!p.connected ? "is-offline" : ""}`}
+                  style={{ "--team-color": p.colorHex } as CSSProperties}
+                >
+                  {p.isLeader && <CrownBadge />}
+                  <span className="harvest-pennant-pin" aria-hidden="true" />
+                  <div className="harvest-pennant-ribbon" aria-hidden="true" />
+                  <div className="harvest-pennant-body">
+                    <span className="harvest-pennant-rank tabular-nums">{idx + 1}</span>
+                    <div className="harvest-pennant-info">
+                      <span className="harvest-pennant-name" title={p.nickname}>{p.nickname}</span>
+                      <div
+                        className="harvest-carry-pips"
+                        aria-label={`Membawa ${carry} dari 3 buah`}
+                        title={`Membawa ${carry}/3 buah`}
+                      >
+                        {[0, 1, 2].map((slot) => (
+                          <span
+                            key={slot}
+                            className={`harvest-carry-pip ${slot < carry ? "is-filled" : ""}`}
+                            style={slot < carry ? { backgroundColor: p.colorHex } : undefined}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                    <strong className="harvest-pennant-score tabular-nums">{p.score}</strong>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
         </div>
         {hud.isGoldenRush && (
           <div className="harvest-rush-ribbon" role="status">
