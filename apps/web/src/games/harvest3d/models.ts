@@ -43,34 +43,46 @@ export interface HarvesterRig {
 
 export function makePlayerBadge(text: string, dotHex: string): THREE.Sprite {
   const canvas = document.createElement("canvas");
-  canvas.width = 256;
-  canvas.height = 68;
+  canvas.width = 272;
+  canvas.height = 72;
   const ctx = canvas.getContext("2d")!;
-  ctx.clearRect(0, 0, 256, 68);
-  ctx.font = "800 28px Rubik, system-ui, sans-serif";
-  const w = Math.min(242, Math.max(108, ctx.measureText(text).width + 60));
-  const x = (256 - w) / 2;
+  ctx.clearRect(0, 0, 272, 72);
+  ctx.font = "800 30px Rubik, system-ui, sans-serif";
+  const w = Math.min(254, Math.max(116, ctx.measureText(text).width + 66));
+  const x = (272 - w) / 2;
 
-  ctx.fillStyle = "rgba(18, 25, 34, 0.50)";
-  ctx.beginPath(); ctx.roundRect(x, 16, w, 42, 21); ctx.fill();
-  ctx.fillStyle = "rgba(24, 32, 42, 0.95)";
-  ctx.beginPath(); ctx.roundRect(x, 12, w, 42, 21); ctx.fill();
+  ctx.fillStyle = "rgba(14, 20, 28, 0.56)";
+  ctx.beginPath(); ctx.roundRect(x, 16, w, 46, 23); ctx.fill();
+  ctx.fillStyle = "rgba(22, 30, 40, 0.96)";
+  ctx.beginPath(); ctx.roundRect(x, 11, w, 46, 23); ctx.fill();
+
+  // Bold team-colored pill rim + bright left color ribbon tab for instant recognition
+  ctx.save();
+  ctx.beginPath(); ctx.roundRect(x, 11, w, 46, 23); ctx.clip();
+  ctx.fillStyle = dotHex;
+  ctx.fillRect(x, 11, 22, 46);
+  ctx.restore();
+
   ctx.strokeStyle = dotHex;
-  ctx.lineWidth = 4;
+  ctx.lineWidth = 5.5;
+  ctx.beginPath(); ctx.roundRect(x, 11, w, 46, 23); ctx.stroke();
+
+  ctx.fillStyle = "#FFFFFF";
+  ctx.beginPath(); ctx.arc(x + 30, 34, 6.5, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = "#161E28";
+  ctx.lineWidth = 2.5;
   ctx.stroke();
 
-  ctx.fillStyle = dotHex;
-  ctx.beginPath(); ctx.arc(x + 22, 33, 8, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = "#FFFFFF";
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
-  ctx.fillText(text, x + 38, 34, w - 50);
+  ctx.fillText(text, x + 44, 35, w - 58);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.needsUpdate = true;
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
-  sp.scale.set(1.52, 0.40, 1);
+  sp.scale.set(1.66, 0.44, 1);
   sp.renderOrder = 22;
   return sp;
 }
@@ -147,35 +159,57 @@ export function makeHintTexture(text: string, keyLabel: string, keyColor = "#355
 export function createHarvesterMesh(
   palette: HarvesterPalette,
   nickname: string,
-  tex: HarvestTextures
+  tex: HarvestTextures,
+  styleIndex = 0
 ): HarvesterRig {
   const root = new THREE.Group();
   const bodyGroup = new THREE.Group();
   root.add(bodyGroup);
 
+  const style = styleIndex % 6;
   const skinMat = mat(palette.skin, 0.54);
-  const bodyMat = mat(palette.body, 0.44);
-  const bandMat = mat(palette.band, 0.42);
+  const bodyMat = mat(palette.body, 0.36, 0.06);
+  const bandMat = mat(palette.band, 0.38);
+  const brightTeamMat = new THREE.MeshStandardMaterial({
+    color: palette.hex,
+    roughness: 0.32,
+    metalness: 0.05,
+    emissive: palette.body,
+    emissiveIntensity: 0.08,
+  });
   const creamMat = mat(0xfff5e0, 0.62);
   const strawMat = new THREE.MeshStandardMaterial({ map: tex.straw, roughness: 0.72 });
   const shoeMat = mat(0x4a2c16, 0.52);
   const eyeMat = mat(0x1c1717, 0.10, 0.28);
 
-  addGroundAO(root, tex, 1.18, 0.68);
+  addGroundAO(root, tex, 1.24, 0.72);
 
-  const playerRing = new THREE.Mesh(
-    new THREE.RingGeometry(0.41, 0.52, 28),
+  // Double-contrast floor marker ring so players pop unmistakably off green striped turf
+  const outerRim = new THREE.Mesh(
+    new THREE.RingGeometry(0.56, 0.64, 32),
     new THREE.MeshBasicMaterial({
-      color: palette.body,
+      color: 0x1a222b,
       transparent: true,
-      opacity: 0.92,
+      opacity: 0.78,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    })
+  );
+  outerRim.rotation.x = -Math.PI / 2;
+  outerRim.position.y = 0.022;
+  const playerRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.39, 0.57, 32),
+    new THREE.MeshBasicMaterial({
+      color: palette.hex,
+      transparent: true,
+      opacity: 0.96,
       side: THREE.DoubleSide,
       depthWrite: false,
     })
   );
   playerRing.rotation.x = -Math.PI / 2;
-  playerRing.position.y = 0.024;
-  root.add(playerRing);
+  playerRing.position.y = 0.025;
+  root.add(outerRim, playerRing);
 
   // Boots
   const footGeo = new RoundedBoxGeometry(0.23, 0.16, 0.34, 3, 0.06);
@@ -185,27 +219,47 @@ export function createHarvesterMesh(
   rightFoot.position.set(0.18, 0.08, 0.02);
   bodyGroup.add(leftFoot, rightFoot);
 
-  // Shirt + overalls + pocket + shiny brass buttons
-  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.38, 0.56, 20), creamMat);
+  // Bold team-colored vest/overalls (clearly readable from BOTH front & behind!)
+  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.305, 0.385, 0.56, 20), brightTeamMat);
   torso.position.y = 0.43;
-  const overalls = new THREE.Mesh(new THREE.CylinderGeometry(0.315, 0.39, 0.36, 20), bodyMat);
-  overalls.position.y = 0.33;
-  const bib = new THREE.Mesh(new RoundedBoxGeometry(0.32, 0.28, 0.16, 2, 0.04), bodyMat);
+  const shirtCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.31, 0.12, 18), creamMat);
+  shirtCollar.position.y = 0.66;
+  const overalls = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.395, 0.40, 20), bodyMat);
+  overalls.position.y = 0.35;
+  const bib = new THREE.Mesh(new RoundedBoxGeometry(0.33, 0.30, 0.16, 2, 0.04), bandMat);
   bib.position.set(0, 0.50, 0.24);
-  const pocket = new THREE.Mesh(new RoundedBoxGeometry(0.18, 0.12, 0.03, 1, 0.015), bandMat);
+  const pocket = new THREE.Mesh(new RoundedBoxGeometry(0.19, 0.13, 0.035, 1, 0.015), creamMat);
   pocket.position.set(0, 0.42, 0.335);
   const btnMat = mat(0xf5c842, 0.24, 0.72);
-  const btnL = new THREE.Mesh(new THREE.SphereGeometry(0.038, 8, 8), btnMat);
-  btnL.position.set(-0.095, 0.57, 0.328);
+  const btnL = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 8), btnMat);
+  btnL.position.set(-0.095, 0.58, 0.328);
   const btnR = btnL.clone();
   btnR.position.x = 0.095;
-  bodyGroup.add(torso, overalls, bib, pocket, btnL, btnR);
+  bodyGroup.add(torso, shirtCollar, overalls, bib, pocket, btnL, btnR);
 
-  // Bandana scarf
-  const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.23, 0.062, 8, 18), bandMat);
+  // Distinctive back knapsack / scarf bow so players running AWAY from camera read vividly!
+  const pack = new THREE.Mesh(new RoundedBoxGeometry(0.42, 0.34, 0.22, 2, 0.06), bandMat);
+  pack.position.set(0, 0.48, -0.32);
+  const packFlap = new THREE.Mesh(new RoundedBoxGeometry(0.44, 0.12, 0.24, 2, 0.04), brightTeamMat);
+  packFlap.position.set(0, 0.62, -0.32);
+  const packClasp = new THREE.Mesh(new THREE.SphereGeometry(0.048, 8, 8), btnMat);
+  packClasp.position.set(0, 0.56, -0.44);
+  bodyGroup.add(pack, packFlap, packClasp);
+
+  // Chunky team bandana scarf collar + fluttering back knot tails
+  const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.245, 0.075, 8, 18), brightTeamMat);
   scarf.rotation.x = Math.PI / 2;
-  scarf.position.y = 0.69;
+  scarf.position.y = 0.70;
   bodyGroup.add(scarf);
+  if (style === 1 || style === 3 || style === 5) {
+    const tailL = new THREE.Mesh(new RoundedBoxGeometry(0.11, 0.28, 0.06, 1, 0.02), brightTeamMat);
+    tailL.position.set(-0.08, 0.62, -0.38);
+    tailL.rotation.set(0.55, 0, -0.28);
+    const tailR = new THREE.Mesh(new RoundedBoxGeometry(0.10, 0.24, 0.06, 1, 0.02), creamMat);
+    tailR.position.set(0.08, 0.63, -0.38);
+    tailR.rotation.set(0.55, 0, 0.32);
+    bodyGroup.add(tailL, tailR);
+  }
 
   // Head
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.33, 22, 18), skinMat);
@@ -249,25 +303,86 @@ export function createHarvesterMesh(
   smile.rotation.z = Math.PI;
   bodyGroup.add(smile);
 
-  // Braided wide-brim straw sunhat with team band & cute little daisy pinned on side!
-  const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.57, 0.60, 0.06, 26), strawMat);
+  // Team-branded woven straw hat: straw brim + BOLD team-colored trim + team-colored crown + unique silhouette accessory!
+  const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.59, 0.06, 26), strawMat);
   brim.position.y = 1.18;
-  const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 0.27, 22), strawMat);
-  crown.position.y = 1.32;
-  const hatBand = new THREE.Mesh(new THREE.CylinderGeometry(0.328, 0.342, 0.095, 22), bodyMat);
+  const brimTrim = new THREE.Mesh(new THREE.TorusGeometry(0.575, 0.052, 8, 28), brightTeamMat);
+  brimTrim.rotation.x = Math.PI / 2;
+  brimTrim.position.y = 1.185;
+  const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.285, 0.35, 0.28, 22), brightTeamMat);
+  crown.position.y = 1.33;
+  const hatBand = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.356, 0.105, 22), creamMat);
   hatBand.position.y = 1.24;
-  const flowerP = new THREE.Mesh(new THREE.SphereGeometry(0.068, 8, 6), creamMat);
-  flowerP.position.set(0.30, 1.28, 0.16);
-  const flowerC = new THREE.Mesh(new THREE.SphereGeometry(0.032, 6, 6), mat(0xffb824, 0.4));
-  flowerC.position.set(0.34, 1.285, 0.18);
-  bodyGroup.add(brim, crown, hatBand, flowerP, flowerC);
+  bodyGroup.add(brim, brimTrim, crown, hatBand);
 
-  // Hands
+  // Unique per-player hat silhouette accessory (zero clone syndrome!)
+  if (style === 0) {
+    // Royal Blue: Crisp farmer badge button + visor band accent
+    const badge = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.10, 0.05, 14), btnMat);
+    badge.rotation.x = Math.PI / 2;
+    badge.position.set(0, 1.33, 0.31);
+    const jewel = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), creamMat);
+    jewel.position.set(0, 1.33, 0.335);
+    bodyGroup.add(badge, jewel);
+  } else if (style === 1) {
+    // Punchy Coral: Cute oversized twin side ribbon bow puffs
+    for (const bx of [-0.34, 0.34]) {
+      const puff = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), brightTeamMat);
+      puff.scale.set(1.15, 0.85, 0.72);
+      puff.position.set(bx, 1.29, 0.10);
+      const center = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), creamMat);
+      center.position.set(bx * 0.9, 1.29, 0.17);
+      bodyGroup.add(puff, center);
+    }
+  } else if (style === 2) {
+    // Marigold: Cheerful twin green orchard leaves perched on the hat side!
+    const leafMat = mat(0x2fb54b, 0.44);
+    for (const [lx, rz] of [[0.22, -0.55], [0.10, -0.18]] as const) {
+      const lf = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), leafMat);
+      lf.scale.set(0.75, 1.45, 0.35);
+      lf.position.set(lx, 1.50, 0.08);
+      lf.rotation.z = rz;
+      bodyGroup.add(lf);
+    }
+  } else if (style === 3) {
+    // Mint Teal: Bright golden daisy flower pinned prominently on hat side
+    const flowerC = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 8), btnMat);
+    flowerC.position.set(0.32, 1.32, 0.18);
+    for (let k = 0; k < 5; k++) {
+      const a = (k / 5) * Math.PI * 2;
+      const pet = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 6), creamMat);
+      pet.position.set(0.32 + Math.cos(a) * 0.085, 1.32 + Math.sin(a) * 0.085, 0.18);
+      bodyGroup.add(pet);
+    }
+    bodyGroup.add(flowerC);
+  } else if (style === 4) {
+    // Berry Plum: Twin side berry pom-poms
+    for (const bx of [-0.30, 0.30]) {
+      const pom = new THREE.Mesh(new THREE.SphereGeometry(0.115, 10, 8), creamMat);
+      pom.position.set(bx, 1.46, 0);
+      bodyGroup.add(pom);
+    }
+  } else {
+    // Sky Cobalt: Sporty side feather plume
+    const plume = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.34, 8), creamMat);
+    plume.position.set(-0.34, 1.42, -0.08);
+    plume.rotation.z = 0.55;
+    bodyGroup.add(plume);
+  }
+
+  // Hands + team-colored wrist cuffs
   const handGeo = new THREE.SphereGeometry(0.11, 10, 10);
+  const cuffGeo = new THREE.TorusGeometry(0.095, 0.028, 6, 12);
   const leftHand = new THREE.Mesh(handGeo, skinMat);
   leftHand.position.set(-0.39, 0.52, 0.22);
+  const leftCuff = new THREE.Mesh(cuffGeo, brightTeamMat);
+  leftCuff.rotation.x = Math.PI / 2;
+  leftCuff.position.set(0, 0.05, -0.04);
+  leftHand.add(leftCuff);
   const rightHand = new THREE.Mesh(handGeo, skinMat);
   rightHand.position.set(0.39, 0.52, 0.22);
+  const rightCuff = leftCuff.clone();
+  rightHand.add(rightCuff);
   bodyGroup.add(leftHand, rightHand);
 
   const stackAnchor = new THREE.Group();
@@ -277,7 +392,7 @@ export function createHarvesterMesh(
   enableShadows(bodyGroup, true, true);
 
   const nameSprite = makePlayerBadge(nickname, palette.hex);
-  nameSprite.position.set(0, 2.02, 0);
+  nameSprite.position.set(0, 2.04, 0);
   root.add(nameSprite);
 
   return {
