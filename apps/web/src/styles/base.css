@@ -113,25 +113,57 @@ button:disabled {
 .brand-link {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
+  padding: 6px 16px 6px 10px;
+  border-radius: 14px;
+  background: #1F2730;
+  border: 1.5px solid #32404F;
+  box-shadow: 0 4px 10px rgba(31, 39, 48, 0.16);
   text-decoration: none;
-  color: var(--color-ink);
+  color: #FFF8EB;
   font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 1.25rem;
+  font-weight: 800;
+  font-size: 1.32rem;
+  letter-spacing: -0.025em;
   min-height: var(--tap-min);
+  cursor: pointer;
+  transition: transform 120ms ease, box-shadow 120ms ease;
 }
 
-.brand-mark {
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  background: var(--color-accent);
+.brand-link:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 14px rgba(31, 39, 48, 0.22);
+}
+
+.brand-link:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.brand-mark-wrap {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  box-shadow: var(--shadow-soft);
+}
+
+.brand-mark-img {
+  display: block;
+  transform: rotate(-5deg);
+}
+
+.brand-wordmark {
+  display: inline-flex;
+  align-items: baseline;
+  line-height: 1;
+}
+
+.brand-maba {
+  color: #FFF8EB;
+}
+
+.brand-reng {
+  color: #FFCA42;
 }
 
 .header-actions {

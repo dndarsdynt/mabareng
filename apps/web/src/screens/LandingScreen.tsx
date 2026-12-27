@@ -46,7 +46,7 @@ export function LandingScreen({ onStart, onGoHome }: LandingScreenProps) {
             color: "var(--color-ink-muted)",
           }}
         >
-          Tahap 1 MVP: Sistem Room, QR, Kode Unik, Nickname, Avatar, dan Host
+          Platform party games di browser · Tanpa akun, tanpa instalasi
         </footer>
       </main>
     </div>

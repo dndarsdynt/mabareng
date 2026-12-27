@@ -1,4 +1,4 @@
-import { GamepadLogoIcon, SoundIcon } from "./Icons";
+import { SoundIcon } from "./Icons";
 
 interface HeaderBarProps {
   onNavigateHome: () => void;
@@ -18,10 +18,19 @@ export function HeaderBar({ onNavigateHome, muted = false, onToggleMute, onClose
           onNavigateHome();
         }}
       >
-        <span className="brand-mark">
-          <GamepadLogoIcon />
+        <span className="brand-mark-wrap" aria-hidden="true">
+          <img
+            src="/brand/mabareng-mark.svg"
+            alt=""
+            width={40}
+            height={35}
+            className="brand-mark-img"
+          />
         </span>
-        <span>Mabareng</span>
+        <span className="brand-wordmark">
+          <span className="brand-maba">Maba</span>
+          <span className="brand-reng">reng</span>
+        </span>
       </a>
 
       <div className="header-actions">
