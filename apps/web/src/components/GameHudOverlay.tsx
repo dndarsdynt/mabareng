@@ -84,8 +84,8 @@ export function GameHudOverlay({
               return (
                 <article
                   key={ord.uid}
-                  className={`kitchen-ticket theme-${theme} ${tiltClass} ${urgent ? "is-urgent" : ""}`}
-                  aria-label={`Pesanan ${ord.title}, bonus ${ord.points} poin`}
+                  className={`kitchen-ticket theme-${theme} ${tiltClass} ${ord.ingredients.length >= 4 ? "is-wide" : ""} ${urgent ? "is-urgent" : ""}`}
+                  aria-label={`Pesanan ${ord.title}, bonus ${ord.points} poin, sisa ${formatClock(ord.remainingSec)}`}
                 >
                   <span className="ticket-clip" aria-hidden="true" />
                   <div className="ticket-stamp">
@@ -95,10 +95,20 @@ export function GameHudOverlay({
                   </div>
 
                   <div className="ticket-paper-body">
-                    <div className={`ticket-ingredients ${ord.ingredients.length >= 4 ? "is-dense" : ""}`}>
+                    <div
+                      className={`ticket-ingredients ${
+                        ord.ingredients.length >= 5
+                          ? "is-mega"
+                          : ord.ingredients.length === 4
+                          ? "is-dense"
+                          : ""
+                      }`}
+                    >
                       {ord.ingredients.map((it, i) => (
                         <span key={it} className="ticket-ing-item">
-                          {i > 0 && <span className="ticket-plus" aria-hidden="true">+</span>}
+                          {i > 0 && ord.ingredients.length < 5 && (
+                            <span className="ticket-plus" aria-hidden="true">+</span>
+                          )}
                           <IngredientChip item={it} />
                         </span>
                       ))}
@@ -111,6 +121,7 @@ export function GameHudOverlay({
                           style={{ width: `${pct}%`, backgroundColor: barColor }}
                         />
                       </div>
+                      <span className="ticket-time-text tabular-nums">{formatClock(ord.remainingSec)}</span>
                       {urgent && <span className="ticket-urgent-flag">SEGERA</span>}
                     </div>
                   </div>

@@ -1159,12 +1159,16 @@ button:disabled {
 
 .kitchen-ticket {
   position: relative;
-  width: 212px;
+  width: 214px;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
   filter: drop-shadow(0 8px 14px rgba(10, 16, 26, 0.44));
   transform-origin: top center;
+}
+
+.kitchen-ticket.is-wide {
+  width: 232px;
 }
 
 .kitchen-ticket.tilt-a { transform: rotate(-1.4deg); }
@@ -1223,14 +1227,16 @@ button:disabled {
 }
 
 .ticket-paper-body {
-  padding: 7px 11px 6px;
+  padding: 7px 10px 6px;
   background: linear-gradient(180deg, #fffaf0 0%, #f5e6ca 100%);
   color: #231b14;
   border-left: 1.5px solid #b59c78;
   border-right: 1.5px solid #b59c78;
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 6px;
+  overflow: hidden;
+  box-sizing: border-box;
 }
 
 .ticket-ingredients {
@@ -1239,36 +1245,60 @@ button:disabled {
   justify-content: center;
   flex-wrap: wrap;
   gap: 5px;
+  min-width: 0;
 }
 
 .ticket-ingredients.is-dense {
   gap: 3px;
+  flex-wrap: nowrap;
 }
 
 .ticket-ingredients.is-dense .ticket-ing-item {
-  gap: 3px;
+  gap: 2px;
 }
 
 .ticket-ingredients.is-dense .ticket-ing-item img {
-  width: 30px;
-  height: 30px;
+  width: 31px;
+  height: 31px;
 }
 
 .ticket-ingredients.is-dense .ticket-plus {
-  font-size: 0.85rem;
+  font-size: 0.78rem;
+}
+
+/* 5-6 ingredient feast orders (e.g. Burger Komplit): crisp centered 3x2 grid — NEVER overflows paper! */
+.ticket-ingredients.is-mega {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  justify-items: center;
+  gap: 3px 6px;
+}
+
+.ticket-ingredients.is-mega .ticket-ing-item img {
+  width: 27px;
+  height: 27px;
 }
 
 .ticket-ing-item {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
+  min-width: 0;
 }
 
 .ticket-ing-item img {
-  width: 40px;
-  height: 40px;
+  width: 36px;
+  height: 36px;
   object-fit: contain;
   filter: drop-shadow(0 2px 2px rgba(45, 28, 12, 0.22));
+}
+
+.ticket-time-text {
+  font-size: 0.66rem;
+  font-weight: 800;
+  color: #5a4228;
+  line-height: 1;
+  flex-shrink: 0;
 }
 
 .ticket-plus {

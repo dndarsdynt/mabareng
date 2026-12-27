@@ -352,8 +352,8 @@ export function mountCooking3DGame(
     orders.push({ uid: `ord-${orderSeq++}`, recipe, remainingSec: recipe.durationSec });
   };
   spawnOrder(RECIPES[1]);
-  spawnOrder(RECIPES[4]);
   spawnOrder(RECIPES[7]);
+  spawnOrder(RECIPES[8]);
 
   const setFeedback = (text: string) => {
     feedbackText = text;
