@@ -52,6 +52,64 @@ export function registerRoomHandlers(io: TypedIO, store: RoomStore): void {
     io.to(room.code).emit("room:snapshot", store.toSnapshot(room));
   };
 
+  const stopCountdown = (room: InternalRoom) => {
+    if (room.countdownTimer) {
+      clearInterval(room.countdownTimer);
+      room.countdownTimer = null;
+    }
+    room.countdownSeconds = null;
+  };
+
+  const startCountdown = (room: InternalRoom) => {
+    stopCountdown(room);
+    room.pauseReason = null;
+    room.reconnectDeadlineAt = null;
+    room.status = "countdown";
+    room.countdownSeconds = 3;
+    broadcastSnapshot(room);
+
+    room.countdownTimer = setInterval(() => {
+      const active = store.getRoom(room.code);
+      if (!active || active.status !== "countdown") {
+        if (active) stopCountdown(active);
+        return;
+      }
+      const next = (active.countdownSeconds ?? 1) - 1;
+      if (next <= 0) {
+        stopCountdown(active);
+        active.status = "playing";
+        broadcastSnapshot(active);
+      } else {
+        active.countdownSeconds = next;
+        broadcastSnapshot(active);
+      }
+    }, 1000);
+  };
+
+  const notifyDisconnectInGame = (room: InternalRoom, playerId: string, checkMinPlayers: boolean) => {
+    if (room.status !== "playing" && room.status !== "countdown" && room.status !== "paused") return;
+    if (!room.participantIds.includes(playerId)) return;
+
+    if (room.screenSocketId) {
+      io.to(room.screenSocketId).emit("player:disconnected_game", { playerId });
+    }
+
+    if (checkMinPlayers) {
+      const game = getCatalogGame(room.selectedGameId);
+      const activeConnected = room.participantIds.filter((id) => room.players.get(id)?.connected).length;
+      if (game && activeConnected < game.minPlayers) {
+        stopCountdown(room);
+        room.status = "catalog";
+        room.participantIds = [];
+        room.pauseReason = null;
+        room.reconnectDeadlineAt = null;
+        io.to(room.code).emit("room:notice", {
+          message: `Ronde dihentikan karena pemain aktif kurang dari ${game.minPlayers}.`,
+        });
+      }
+    }
+  };
+
   const closeRoom = (roomCode: string, reason: RoomCloseReason) => {
     const room = store.deleteRoom(roomCode);
     if (!room) return;
@@ -247,6 +305,11 @@ export function registerRoomHandlers(io: TypedIO, store: RoomStore): void {
       if (player.role === "host" && room.pauseReason === "host_disconnected") {
         room.pauseReason = null;
         room.reconnectDeadlineAt = null;
+        if (room.status === "paused") {
+          startCountdown(room);
+          cb({ ok: true, data: { playerId: player.id, snapshot: store.toSnapshot(room) } });
+          return;
+        }
       }
 
       broadcastSnapshot(room);
@@ -277,8 +340,13 @@ export function registerRoomHandlers(io: TypedIO, store: RoomStore): void {
         return;
       }
 
+      const wasPlaying = room.status === "playing" || room.status === "countdown" || room.status === "paused";
+      const wasParticipant = room.participantIds.includes(player.id);
       store.removePlayer(room, player.id);
       socket.leave(room.code);
+      if (wasPlaying && wasParticipant) {
+        notifyDisconnectInGame(room, player.id, true);
+      }
       broadcastSnapshot(room);
       cb({ ok: true, data: { left: true } });
     });
@@ -306,7 +374,11 @@ export function registerRoomHandlers(io: TypedIO, store: RoomStore): void {
       }
 
       const targetSocketId = target.socketId;
+      const wasParticipant = room.participantIds.includes(targetId);
       store.removePlayer(room, targetId);
+      if (wasParticipant) {
+        notifyDisconnectInGame(room, targetId, true);
+      }
       if (targetSocketId) {
         const targetSocket = io.sockets.sockets.get(targetSocketId);
         if (targetSocket) {
@@ -493,10 +565,13 @@ export function registerRoomHandlers(io: TypedIO, store: RoomStore): void {
       }
 
       room.participantIds = connectedPlayers.map((p) => p.id);
-      const notice =
-        game.status === "ready"
-          ? `${game.title} siap dimulai.`
-          : `${game.title} lolos validasi ${room.participantIds.length} peserta. Gameplay 2D dibangun di Tahap 4.`;
+      if (game.status === "ready") {
+        room.lastResult = null;
+        startCountdown(room);
+        cb({ ok: true, data: { status: room.status, participantIds: [...room.participantIds] } });
+        return;
+      }
+      const notice = `${game.title} lolos validasi ${room.participantIds.length} peserta. Gameplay 2D belum tersedia.`;
       io.to(room.code).emit("room:notice", { message: notice });
       broadcastSnapshot(room);
       cb({ ok: true, data: { status: room.status, participantIds: [...room.participantIds], notice } });
@@ -567,10 +642,115 @@ export function registerRoomHandlers(io: TypedIO, store: RoomStore): void {
         return;
       }
       room.participantIds = validIds;
-      const notice = `${validIds.length} peserta dipilih untuk ${game.title}. Gameplay 2D dibangun di Tahap 4.`;
+      if (game.status === "ready") {
+        room.lastResult = null;
+        startCountdown(room);
+        cb({ ok: true, data: { status: room.status } });
+        return;
+      }
+      const notice = `${validIds.length} peserta dipilih untuk ${game.title}. Gameplay 2D belum tersedia.`;
       io.to(room.code).emit("room:notice", { message: notice });
       broadcastSnapshot(room);
       cb({ ok: true, data: { status: room.status, notice } });
+    });
+
+    socket.on("round:end_early", (cb) => {
+      const auth = requireHostRoom(socket.id);
+      if (!auth.ok) {
+        cb({ ok: false, error: { code: auth.code, message: auth.message } });
+        return;
+      }
+      const { room } = auth;
+      stopCountdown(room);
+      room.status = "catalog";
+      room.selectedGameId = null;
+      room.participantIds = [];
+      room.pauseReason = null;
+      room.reconnectDeadlineAt = null;
+      io.to(room.code).emit("room:notice", { message: "Ronde diakhiri oleh Host." });
+      broadcastSnapshot(room);
+      cb({ ok: true, data: { status: room.status } });
+    });
+
+    socket.on("round:return_catalog", (cb) => {
+      const auth = requireHostRoom(socket.id);
+      if (!auth.ok) {
+        cb({ ok: false, error: { code: auth.code, message: auth.message } });
+        return;
+      }
+      const { room } = auth;
+      stopCountdown(room);
+      room.status = "catalog";
+      room.selectedGameId = null;
+      room.participantIds = [];
+      room.lastResult = null;
+      broadcastSnapshot(room);
+      cb({ ok: true, data: { status: room.status } });
+    });
+
+    socket.on("round:replay", (cb) => {
+      const auth = requireHostRoom(socket.id);
+      if (!auth.ok) {
+        cb({ ok: false, error: { code: auth.code, message: auth.message } });
+        return;
+      }
+      const { room } = auth;
+      const game = getCatalogGame(room.selectedGameId);
+      if (!game || game.status !== "ready") {
+        cb({ ok: false, error: { code: "GAME_NOT_FOUND", message: "Game tidak tersedia untuk diulang." } });
+        return;
+      }
+      const connectedPlayers = [...room.players.values()].filter((p) => p.connected);
+      if (connectedPlayers.length < game.minPlayers) {
+        cb({
+          ok: false,
+          error: {
+            code: "NOT_ENOUGH_PLAYERS",
+            message: `${game.title} membutuhkan minimal ${game.minPlayers} pemain.`,
+          },
+        });
+        return;
+      }
+      if (connectedPlayers.length > game.maxPlayers) {
+        room.participantIds = connectedPlayers.sort((a, b) => a.joinedAt - b.joinedAt).slice(0, game.maxPlayers).map((p) => p.id);
+        room.status = "selecting_players";
+        broadcastSnapshot(room);
+        cb({ ok: true, data: { status: room.status } });
+        return;
+      }
+      room.participantIds = connectedPlayers.map((p) => p.id);
+      room.lastResult = null;
+      startCountdown(room);
+      cb({ ok: true, data: { status: room.status } });
+    });
+
+    socket.on("game:finished", (result, cb) => {
+      const binding = store.getBinding(socket.id);
+      if (!binding || binding.kind !== "screen") {
+        cb({ ok: false, error: { code: "FORBIDDEN", message: "Hanya layar utama yang dapat mengirim hasil game." } });
+        return;
+      }
+      const room = store.getRoom(binding.roomCode);
+      if (!room || room.status !== "playing") {
+        cb({ ok: false, error: { code: "INVALID_STATE", message: "Tidak ada ronde yang sedang berjalan." } });
+        return;
+      }
+      const safeScore = Math.max(0, Math.round(Number(result?.score) || 0));
+      room.lastResult = {
+        gameId: result.gameId,
+        mode: result.mode,
+        score: safeScore,
+        winnerPlayerIds: result.winnerPlayerIds,
+        summaryText: String(result.summaryText || "").slice(0, 140),
+        completedAt: Date.now(),
+      };
+      for (const pid of room.participantIds) {
+        room.sessionScores[pid] = (room.sessionScores[pid] ?? 0) + safeScore;
+      }
+      stopCountdown(room);
+      room.status = "results";
+      broadcastSnapshot(room);
+      cb({ ok: true, data: { status: room.status } });
     });
 
     socket.on("input:joystick", (payload) => {
@@ -639,10 +819,13 @@ export function registerRoomHandlers(io: TypedIO, store: RoomStore): void {
         if (player.role === "host") {
           room.reconnectDeadlineAt = Date.now() + RECONNECT_GRACE_MS;
           if (room.status === "playing" || room.status === "countdown") {
+            stopCountdown(room);
             room.status = "paused";
             room.pauseReason = "host_disconnected";
           }
         }
+        // OQ-005 & AC-022: beri tahu game agar item dipegang dijatuhkan & cek batas min pemain
+        notifyDisconnectInGame(room, player.id, player.role !== "host");
         schedulePlayerDisconnectTimer(player, () => {
           const activeRoom = store.getRoom(binding.roomCode);
           if (!activeRoom || activeRoom.status === "closed") return;

@@ -1,4 +1,4 @@
-import type { Ack, RoomCloseReason, RoomSnapshot } from "./models.js";
+import type { Ack, GameResult, RoomCloseReason, RoomSnapshot } from "./models.js";
 
 export interface RoomCreateResponse {
   code: string;
@@ -76,7 +76,11 @@ export interface ClientToServerEvents {
   "catalog:back": (cb: (ack: Ack<{ status: RoomSnapshot["status"]; selectedGameId: string | null }>) => void) => void;
   "round:prepare": (cb: (ack: Ack<{ status: RoomSnapshot["status"]; participantIds: string[]; notice?: string }>) => void) => void;
   "round:toggle_participant": (payload: { playerId: string }, cb: (ack: Ack<{ participantIds: string[] }>) => void) => void;
-  "round:confirm_participants": (cb: (ack: Ack<{ status: RoomSnapshot["status"]; notice: string }>) => void) => void;
+  "round:confirm_participants": (cb: (ack: Ack<{ status: RoomSnapshot["status"]; notice?: string }>) => void) => void;
+  "round:end_early": (cb: (ack: Ack<{ status: RoomSnapshot["status"] }>) => void) => void;
+  "round:replay": (cb: (ack: Ack<{ status: RoomSnapshot["status"] }>) => void) => void;
+  "round:return_catalog": (cb: (ack: Ack<{ status: RoomSnapshot["status"] }>) => void) => void;
+  "game:finished": (payload: GameResult, cb: (ack: Ack<{ status: RoomSnapshot["status"] }>) => void) => void;
   "input:joystick": (payload: JoystickPayload) => void;
   "input:button": (payload: ButtonInputPayload) => void;
 }
@@ -85,6 +89,7 @@ export interface ServerToClientEvents {
   "room:snapshot": (snapshot: RoomSnapshot) => void;
   "room:closed": (payload: { reason: RoomCloseReason; message: string }) => void;
   "player:kicked": (payload: { reason: "kicked_by_host"; message: string }) => void;
+  "player:disconnected_game": (payload: { playerId: string }) => void;
   "room:notice": (payload: { message: string }) => void;
   "input:forward": (event: ForwardedInput) => void;
 }

@@ -9,6 +9,7 @@ export interface GameCatalogMeta {
   rulesSummary: string[];
   accentTintHex: string;
   accentInkHex: string;
+  thumbnailUrl?: string;
   status: "ready" | "planned";
 }
 
@@ -22,13 +23,14 @@ export const GAME_CATALOG: readonly GameCatalogMeta[] = [
     minPlayers: 2,
     maxPlayers: 4,
     rulesSummary: [
-      "Ambil bahan sesuai kartu pesanan yang tampil di layar laptop.",
-      "Olah bahan di meja masak lalu serahkan ke loket pesanan.",
-      "Detail resep, durasi, dan tombol final dibahas di game-design.md (Tahap 4).",
+      "Ambil bahan (Roti, Selada, Telur) sesuai kartu pesanan di atas layar.",
+      "Potong Selada di Talenan (tahan A), goreng Telur di Kompor (4 detik).",
+      "Rakit di Piring, lalu antar ke Loket sebelum waktu kartu habis!",
     ],
     accentTintHex: "#E1E7FE",
     accentInkHex: "#2F4199",
-    status: "planned",
+    thumbnailUrl: "/assets/cooking/keyart.jpg",
+    status: "ready",
   },
   {
     id: "kuis-cepat",

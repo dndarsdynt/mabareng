@@ -24,6 +24,7 @@ export interface InternalRoom {
   screenConnected: boolean;
   screenDisconnectTimer: NodeJS.Timeout | null;
   emptyRoomTimer: NodeJS.Timeout | null;
+  countdownTimer: NodeJS.Timeout | null;
   hostPlayerId: string | null;
   players: Map<string, InternalPlayer>;
   catalogIndex: number;
@@ -76,6 +77,7 @@ export class RoomStore {
       screenConnected: true,
       screenDisconnectTimer: null,
       emptyRoomTimer: null,
+      countdownTimer: null,
       hostPlayerId: null,
       players: new Map(),
       catalogIndex: 0,
@@ -191,6 +193,7 @@ export class RoomStore {
     if (!room) return undefined;
     room.status = "closed";
     if (room.emptyRoomTimer) clearTimeout(room.emptyRoomTimer);
+    if (room.countdownTimer) clearInterval(room.countdownTimer);
     if (room.screenDisconnectTimer) clearTimeout(room.screenDisconnectTimer);
     if (room.screenSocketId) this.socketBindings.delete(room.screenSocketId);
     for (const p of room.players.values()) {
