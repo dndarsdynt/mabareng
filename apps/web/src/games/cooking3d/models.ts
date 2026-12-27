@@ -44,6 +44,7 @@ export interface ChefRig {
   leftEye: THREE.Mesh;
   rightEye: THREE.Mesh;
   playerRing: THREE.Mesh;
+  facingArrow: THREE.Mesh;
   holdAnchor: THREE.Group;
   nameSprite: THREE.Sprite;
   badgeHex: string;
@@ -51,41 +52,53 @@ export interface ChefRig {
 
 export function makeNameSprite(text: string, dotColor = "#4f74f2"): THREE.Sprite {
   const canvas = document.createElement("canvas");
-  canvas.width = 256;
-  canvas.height = 68;
+  canvas.width = 272;
+  canvas.height = 72;
   const ctx = canvas.getContext("2d")!;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-  ctx.font = "800 28px Rubik, system-ui, sans-serif";
+  ctx.font = "800 30px Rubik, system-ui, sans-serif";
   const textW = ctx.measureText(text).width;
-  const w = Math.min(244, Math.max(106, textW + 60));
-  const x = (256 - w) / 2;
+  const w = Math.min(254, Math.max(114, textW + 66));
+  const x = (272 - w) / 2;
 
-  // Soft drop shadow + dark pill + player-color rim
-  ctx.fillStyle = "rgba(18, 25, 34, 0.45)";
+  ctx.fillStyle = "rgba(14, 20, 28, 0.56)";
   ctx.beginPath();
-  ctx.roundRect(x, 16, w, 42, 21);
+  ctx.roundRect(x, 16, w, 46, 23);
   ctx.fill();
 
-  ctx.fillStyle = "rgba(25, 33, 44, 0.94)";
+  ctx.fillStyle = "rgba(22, 30, 40, 0.96)";
   ctx.beginPath();
-  ctx.roundRect(x, 12, w, 42, 21);
+  ctx.roundRect(x, 11, w, 46, 23);
   ctx.fill();
+
+  // Bold team color left tab + rim so players spot each chef immediately
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(x, 11, w, 46, 23);
+  ctx.clip();
+  ctx.fillStyle = dotColor;
+  ctx.fillRect(x, 11, 22, 46);
+  ctx.restore();
 
   ctx.strokeStyle = dotColor;
-  ctx.lineWidth = 3.5;
+  ctx.lineWidth = 5.5;
+  ctx.beginPath();
+  ctx.roundRect(x, 11, w, 46, 23);
   ctx.stroke();
 
-  // Player-color badge dot
-  ctx.fillStyle = dotColor;
+  ctx.fillStyle = "#FFFFFF";
   ctx.beginPath();
-  ctx.arc(x + 22, 33, 8, 0, Math.PI * 2);
+  ctx.arc(x + 30, 34, 6.5, 0, Math.PI * 2);
   ctx.fill();
+  ctx.strokeStyle = "#161E28";
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
 
   ctx.fillStyle = "#FFFFFF";
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
-  ctx.fillText(text, x + 38, 34, w - 50);
+  ctx.fillText(text, x + 44, 35, w - 58);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -93,7 +106,7 @@ export function makeNameSprite(text: string, dotColor = "#4f74f2"): THREE.Sprite
   const sprite = new THREE.Sprite(
     new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false })
   );
-  sprite.scale.set(1.52, 0.40, 1);
+  sprite.scale.set(1.85, 0.49, 1);
   sprite.renderOrder = 20;
   return sprite;
 }
@@ -175,29 +188,51 @@ export function createChefMesh(
   const eyeMat = mat(0x1f1a1a, 0.10, 0.30);
   const blushMat = mat(0xf2798d, 0.72);
 
-  // Soft radial contact shadow under feet so chef feels firmly grounded
+  // Soft radial contact shadow under feet (scaled up for bigger chefs!)
   const contactShadow = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.95, 0.95),
+    new THREE.PlaneGeometry(1.30, 1.30),
     new THREE.MeshBasicMaterial({ map: tex.shadowDisc, transparent: true, depthWrite: false })
   );
   contactShadow.rotation.x = -Math.PI / 2;
-  contactShadow.position.y = 0.011;
+  contactShadow.position.y = 0.012;
   root.add(contactShadow);
 
-  // Crisp player-colored floor ring
-  const playerRing = new THREE.Mesh(
-    new THREE.RingGeometry(0.36, 0.46, 28),
+  // Double-contrast floor ring so chefs pop boldly off warm ceramic tile floor
+  const outerRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.60, 0.68, 32),
     new THREE.MeshBasicMaterial({
-      color: palette.apron,
+      color: 0x1a222b,
       transparent: true,
-      opacity: 0.85,
+      opacity: 0.78,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    })
+  );
+  outerRing.rotation.x = -Math.PI / 2;
+  outerRing.position.y = 0.016;
+  const playerRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.42, 0.61, 32),
+    new THREE.MeshBasicMaterial({
+      color: palette.badgeHex,
+      transparent: true,
+      opacity: 0.96,
       side: THREE.DoubleSide,
       depthWrite: false,
     })
   );
   playerRing.rotation.x = -Math.PI / 2;
-  playerRing.position.y = 0.017;
-  root.add(playerRing);
+  playerRing.position.y = 0.020;
+  root.add(outerRing, playerRing);
+
+  // Crisp directional aiming pointer triangle attached to bodyGroup so facing direction is ALWAYS unmistakable!
+  const facingArrow = new THREE.Mesh(
+    new THREE.ConeGeometry(0.18, 0.34, 3),
+    new THREE.MeshBasicMaterial({ color: 0xffe04a })
+  );
+  facingArrow.rotation.x = Math.PI / 2;
+  facingArrow.scale.set(1, 1, 0.24);
+  facingArrow.position.set(0, 0.04, 0.64);
+  bodyGroup.add(facingArrow);
 
   // Rounded chunky boots
   const footGeo = new RoundedBoxGeometry(0.22, 0.15, 0.33, 3, 0.06);
@@ -314,13 +349,15 @@ export function createChefMesh(
   smile.rotation.z = Math.PI;
   headGroup.add(nose, smile);
 
-  // Fluffy layered chef toque with crisp contrast band
-  const hatBand = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.258, 0.165, 22), bandMat);
+  // Bigger bold chef toque with team-colored band AND subtle top accent button for instant ID from behind/above!
+  const hatBand = new THREE.Mesh(new THREE.CylinderGeometry(0.295, 0.27, 0.20, 22), mat(palette.apron, 0.32));
   hatBand.position.y = 0.24;
-  const hatTrim = new THREE.Mesh(new THREE.TorusGeometry(0.272, 0.024, 6, 24), whiteMat);
+  const hatTrim = new THREE.Mesh(new THREE.TorusGeometry(0.282, 0.028, 6, 24), whiteMat);
   hatTrim.rotation.x = Math.PI / 2;
-  hatTrim.position.y = 0.175;
-  headGroup.add(hatBand, hatTrim);
+  hatTrim.position.y = 0.165;
+  const hatCrownDot = new THREE.Mesh(new THREE.SphereGeometry(0.10, 10, 8), mat(palette.apron, 0.28));
+  hatCrownDot.position.set(0, 0.66, 0);
+  headGroup.add(hatBand, hatTrim, hatCrownDot);
 
   const puffCenter = new THREE.Mesh(new THREE.SphereGeometry(0.23, 16, 14), whiteMat);
   puffCenter.position.set(0, 0.48, 0);
@@ -350,10 +387,12 @@ export function createChefMesh(
   holdAnchor.position.set(0, 0.55, 0.52);
   bodyGroup.add(holdAnchor);
 
+  // Noticeably bigger, chunkier chef scale (~1.26x) for clear living-room readability!
+  bodyGroup.scale.setScalar(1.26);
   enableShadows(bodyGroup, true, true);
 
   const nameSprite = makeNameSprite(nickname, palette.badgeHex);
-  nameSprite.position.set(0, 1.90, 0);
+  nameSprite.position.set(0, 2.38, 0);
   root.add(nameSprite);
 
   return {
@@ -367,6 +406,7 @@ export function createChefMesh(
     leftEye: eyes[0],
     rightEye: eyes[1],
     playerRing,
+    facingArrow,
     holdAnchor,
     nameSprite,
     badgeHex: palette.badgeHex,
@@ -391,6 +431,37 @@ export function createItemMesh(item: ItemKind): THREE.Group {
     butter.position.set(0.02, 0.195, 0);
     butter.rotation.y = 0.35;
     g.add(crust, crumb, butter);
+  } else if (item === "bun") {
+    const baseBun = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.22, 0.10, 18), mat(0xd18a3d, 0.68));
+    baseBun.position.y = 0.05;
+    const dome = new THREE.Mesh(
+      new THREE.SphereGeometry(0.245, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.56),
+      mat(0xdf8d33, 0.34, 0.06)
+    );
+    dome.scale.set(1, 0.78, 1);
+    dome.position.y = 0.09;
+    const seedMat = mat(0xfff4d4, 0.6);
+    [[0, 0.27, 0], [0.09, 0.23, 0.09], [-0.09, 0.23, 0.08], [0.07, 0.22, -0.10], [-0.10, 0.21, -0.07]].forEach(([sx, sy, sz]) => {
+      const sd = new THREE.Mesh(new THREE.SphereGeometry(0.019, 6, 5), seedMat);
+      sd.scale.set(1.3, 0.6, 0.8);
+      sd.position.set(sx, sy, sz);
+      g.add(sd);
+    });
+    g.add(baseBun, dome);
+  } else if (item === "croissant") {
+    const pastryMat = mat(0xd98732, 0.42, 0.05);
+    const foldMat = mat(0xb8661f, 0.56);
+    const body = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.095, 10, 16, Math.PI * 1.15), pastryMat);
+    body.rotation.set(Math.PI / 2, 0, -Math.PI * 0.08);
+    body.position.set(0, 0.10, 0.04);
+    body.scale.set(1.05, 0.9, 0.85);
+    for (const a of [-0.55, 0, 0.55]) {
+      const ridge = new THREE.Mesh(new THREE.TorusGeometry(0.095, 0.016, 6, 12), foldMat);
+      ridge.position.set(Math.sin(a) * 0.16, 0.11, -Math.cos(a) * 0.11 + 0.08);
+      ridge.rotation.y = a;
+      g.add(ridge);
+    }
+    g.add(body);
   } else if (item === "lettuce_raw") {
     const leafDark = mat(0x237538, 0.68);
     const leafMid = mat(0x3ea856, 0.64);
@@ -461,6 +532,124 @@ export function createItemMesh(item: ItemKind): THREE.Group {
     yolk.scale.set(1, 0.50, 1);
     yolk.position.y = 0.065;
     g.add(disc, lobe, yolk);
+  } else if (item === "tomato_raw") {
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.21, 16, 12), mat(0xe3352f, 0.20, 0.10));
+    body.scale.set(1.08, 0.88, 1.08);
+    body.position.y = 0.18;
+    const calyxMat = mat(0x2f8c41, 0.56);
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2;
+      const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.12, 5), calyxMat);
+      leaf.position.set(Math.cos(a) * 0.06, 0.35, Math.sin(a) * 0.06);
+      leaf.rotation.set(Math.sin(a) * 1.15, 0, -Math.cos(a) * 1.15);
+      g.add(leaf);
+    }
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.024, 0.09, 6), mat(0x246b31, 0.7));
+    stem.position.y = 0.38;
+    g.add(body, stem);
+  } else if (item === "tomato_chopped") {
+    const skinMat = mat(0xd62828, 0.22);
+    const fleshMat = mat(0xf76054, 0.28);
+    [[-0.08, 0.03, 0.04], [0.10, 0.055, -0.05], [0.01, 0.08, 0.06]].forEach(([sx, sy, sz], i) => {
+      const sl = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.042, 16), skinMat);
+      sl.position.set(sx, sy, sz);
+      sl.rotation.z = (i - 1) * 0.08;
+      const inr = new THREE.Mesh(new THREE.CylinderGeometry(0.132, 0.132, 0.046, 14), fleshMat);
+      inr.position.copy(sl.position);
+      inr.rotation.copy(sl.rotation);
+      g.add(sl, inr);
+    });
+  } else if (item === "cheese_raw") {
+    const wedge = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.24, 0.24, 0.22, 3),
+      mat(0xffca2e, 0.42, 0.06)
+    );
+    wedge.position.y = 0.11;
+    wedge.rotation.y = 0.35;
+    const holeMat = mat(0xd99216, 0.65);
+    [[-0.06, 0.12, 0.12], [0.10, 0.16, 0.04]].forEach(([hx, hy, hz]) => {
+      const h = new THREE.Mesh(new THREE.SphereGeometry(0.048, 8, 6), holeMat);
+      h.position.set(hx, hy, hz);
+      g.add(h);
+    });
+    g.add(wedge);
+  } else if (item === "cheese_sliced") {
+    const chMat = mat(0xffc928, 0.30, 0.05);
+    const s1 = new THREE.Mesh(new RoundedBoxGeometry(0.36, 0.036, 0.36, 2, 0.01), chMat);
+    s1.position.y = 0.025;
+    const s2 = new THREE.Mesh(new RoundedBoxGeometry(0.34, 0.036, 0.34, 2, 0.01), mat(0xffdb59, 0.32));
+    s2.position.set(0.02, 0.062, -0.02);
+    s2.rotation.y = 0.42;
+    g.add(s1, s2);
+  } else if (item === "patty_raw") {
+    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.24, 0.10, 18), mat(0xc96269, 0.64));
+    p.position.y = 0.05;
+    const speck = mat(0xf5d6d6, 0.72);
+    [[-0.09, 0.102, 0.05], [0.08, 0.102, -0.07], [0.02, 0.102, 0.10]].forEach(([x, y, z]) => {
+      const sp = new THREE.Mesh(new THREE.SphereGeometry(0.028, 6, 5), speck);
+      sp.scale.set(1.2, 0.4, 1);
+      sp.position.set(x, y, z);
+      g.add(sp);
+    });
+    g.add(p);
+  } else if (item === "patty_cooked") {
+    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.23, 0.11, 18), mat(0x5e3018, 0.36, 0.12));
+    p.position.y = 0.055;
+    const grillMat = mat(0x2e1508, 0.85);
+    for (const gz of [-0.09, 0, 0.09]) {
+      const bar = new THREE.Mesh(new RoundedBoxGeometry(0.34, 0.018, 0.03, 1, 0.005), grillMat);
+      bar.position.set(0, 0.112, gz);
+      bar.rotation.y = 0.22;
+      g.add(bar);
+    }
+    g.add(p);
+  } else if (item === "patty_burnt") {
+    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.22, 0.10, 16), mat(0x261f1d, 0.96));
+    p.position.y = 0.05;
+    g.add(p);
+  } else if (item === "onion_raw") {
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.20, 14, 12), mat(0x8e3b7a, 0.34, 0.06));
+    bulb.scale.set(1.05, 0.92, 1.05);
+    bulb.position.y = 0.18;
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.13, 8), mat(0xb866a4, 0.5));
+    tip.position.y = 0.38;
+    g.add(bulb, tip);
+  } else if (item === "onion_chopped") {
+    const outer = mat(0x9b3e87, 0.35);
+    const inner = mat(0xf6def5, 0.45);
+    [[-0.07, 0.03, 0.04], [0.09, 0.06, -0.05], [0.0, 0.09, 0.05]].forEach(([x, y, z]) => {
+      const r1 = new THREE.Mesh(new THREE.TorusGeometry(0.135, 0.024, 6, 16), outer);
+      r1.rotation.x = Math.PI / 2;
+      r1.position.set(x, y, z);
+      const r2 = new THREE.Mesh(new THREE.TorusGeometry(0.095, 0.020, 6, 14), inner);
+      r2.rotation.x = Math.PI / 2;
+      r2.position.set(x, y + 0.004, z);
+      g.add(r1, r2);
+    });
+  } else if (item === "mushroom_raw") {
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.095, 0.18, 10), mat(0xf0e4d0, 0.72));
+    stem.position.y = 0.09;
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.20, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.58), mat(0xa88260, 0.62));
+    cap.position.y = 0.18;
+    cap.scale.set(1, 0.78, 1);
+    g.add(stem, cap);
+  } else if (item === "mushroom_cooked") {
+    const mMat = mat(0x704222, 0.24, 0.14);
+    const gillMat = mat(0xa67c52, 0.52);
+    [[-0.09, 0.04, 0.05, 0.4], [0.08, 0.055, -0.04, -0.5], [0.0, 0.075, 0.07, 1.1]].forEach(([x, y, z, ry]) => {
+      const sl = new THREE.Mesh(new RoundedBoxGeometry(0.22, 0.05, 0.16, 2, 0.018), mMat);
+      sl.position.set(x, y, z);
+      sl.rotation.y = ry;
+      const gDot = new THREE.Mesh(new RoundedBoxGeometry(0.11, 0.055, 0.07, 1, 0.01), gillMat);
+      gDot.position.set(x, y, z);
+      gDot.rotation.y = ry;
+      g.add(sl, gDot);
+    });
+  } else if (item === "mushroom_burnt") {
+    const p = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), mat(0x28211f, 0.96));
+    p.scale.set(1.2, 0.45, 1.0);
+    p.position.y = 0.05;
+    g.add(p);
   }
 
   enableShadows(g, true, true);
@@ -483,15 +672,15 @@ export function createHeldObjectMesh(obj: HeldObject): THREE.Group {
   stripe.position.y = 0.064;
   g.add(well, flaredRim, stripe);
 
-  const order: ItemKind[] = ["bread", "lettuce_chopped", "egg_cooked"];
+  const order: ItemKind[] = ["bread", "bun", "croissant", "lettuce_chopped", "tomato_chopped", "onion_chopped", "patty_cooked", "mushroom_cooked", "cheese_sliced", "egg_cooked"];
   let stackY = 0.062;
   for (const kind of order) {
     if (obj.contents.includes(kind)) {
       const m = createItemMesh(kind);
       m.position.y = stackY;
-      m.scale.setScalar(kind === "bread" ? 0.86 : 0.90);
+      m.scale.setScalar(kind === "bread" || kind === "bun" || kind === "croissant" ? 0.86 : 0.90);
       g.add(m);
-      stackY += kind === "bread" ? 0.145 : kind === "lettuce_chopped" ? 0.07 : 0.085;
+      stackY += kind === "bread" || kind === "bun" ? 0.13 : kind === "patty_cooked" ? 0.09 : kind === "cheese_sliced" ? 0.055 : 0.065;
     }
   }
   if (obj.contents.length >= 2) {
@@ -770,11 +959,18 @@ export function createStationMesh(
     group.add(bin, lidRim, chute, bar, pedal);
   } else {
     const crateColors: Record<string, { box: number; inner: number; badge: number }> = {
-      crate_bread:   { box: 0xb87232, inner: 0xf5d49f, badge: 0xf5a623 },
-      crate_lettuce: { box: 0x268053, inner: 0xaae6be, badge: 0x4ad676 },
-      crate_egg:     { box: 0xcc8b21, inner: 0xfae199, badge: 0xffd13b },
+      crate_bread:     { box: 0xb87232, inner: 0xf5d49f, badge: 0xf5a623 },
+      crate_bun:       { box: 0xc9822c, inner: 0xffe4ad, badge: 0xffb845 },
+      crate_croissant: { box: 0x9e5f24, inner: 0xf7d69e, badge: 0xe89b3c },
+      crate_lettuce:   { box: 0x268053, inner: 0xaae6be, badge: 0x4ad676 },
+      crate_onion:     { box: 0x73326b, inner: 0xe5bde0, badge: 0xb35cb0 },
+      crate_tomato:    { box: 0xb8352d, inner: 0xf7b2aa, badge: 0xff5a4f },
+      crate_cheese:    { box: 0xc9921c, inner: 0xffe89e, badge: 0xffd02e },
+      crate_egg:       { box: 0xcc8b21, inner: 0xfae199, badge: 0xffd13b },
+      crate_patty:     { box: 0x8f3a44, inner: 0xe6a8b0, badge: 0xe05c6c },
+      crate_mushroom:  { box: 0x6e4e35, inner: 0xdcc2a5, badge: 0xa67c52 },
     };
-    const cc = crateColors[kind];
+    const cc = crateColors[kind] ?? crateColors.crate_bread;
     const crateMat = mat(cc.box, 0.66);
     const innerBox = new THREE.Mesh(new RoundedBoxGeometry(0.84, 0.78, 0.84, 2, 0.04), darkBaseMat);
     innerBox.position.y = 0.39;
@@ -806,7 +1002,25 @@ export function createStationMesh(
     group.add(badge);
 
     const sampleItem: ItemKind =
-      kind === "crate_bread" ? "bread" : kind === "crate_lettuce" ? "lettuce_raw" : "egg_raw";
+      kind === "crate_bread"
+        ? "bread"
+        : kind === "crate_bun"
+        ? "bun"
+        : kind === "crate_croissant"
+        ? "croissant"
+        : kind === "crate_lettuce"
+        ? "lettuce_raw"
+        : kind === "crate_onion"
+        ? "onion_raw"
+        : kind === "crate_tomato"
+        ? "tomato_raw"
+        : kind === "crate_cheese"
+        ? "cheese_raw"
+        : kind === "crate_patty"
+        ? "patty_raw"
+        : kind === "crate_mushroom"
+        ? "mushroom_raw"
+        : "egg_raw";
     const offsets = [
       [-0.19, -0.17], [0.19, -0.15], [-0.14, 0.18], [0.18, 0.17],
     ];
@@ -821,19 +1035,44 @@ export function createStationMesh(
 
   enableShadows(group, true, true);
 
+  // HIGH-VISIBILITY double selection border frame + glowing corner brackets!
   const highlightMesh = new THREE.Mesh(
-    new THREE.RingGeometry(0.49, 0.61, 4),
+    new THREE.RingGeometry(0.47, 0.62, 4),
     new THREE.MeshBasicMaterial({
-      color: 0xffe04a,
+      color: 0xffe033,
       side: THREE.DoubleSide,
       transparent: true,
-      opacity: 0.96,
+      opacity: 0.99,
+      depthTest: false,
     })
   );
   highlightMesh.rotation.x = -Math.PI / 2;
   highlightMesh.rotation.z = Math.PI / 4;
-  highlightMesh.scale.set(1.26, 1.26, 1);
-  highlightMesh.position.y = 1.01;
+  highlightMesh.scale.set(1.36, 1.36, 1);
+  highlightMesh.position.y = 1.02;
+  highlightMesh.renderOrder = 16;
+
+  const darkOutline = new THREE.Mesh(
+    new THREE.RingGeometry(0.58, 0.67, 4),
+    new THREE.MeshBasicMaterial({
+      color: 0x182028,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.88,
+      depthTest: false,
+    })
+  );
+  darkOutline.position.z = -0.004;
+  highlightMesh.add(darkOutline);
+
+  const cornerGeo = new THREE.BoxGeometry(0.14, 0.14, 0.05);
+  const cornerMat = new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false });
+  [[-0.48, -0.48], [0.48, -0.48], [-0.48, 0.48], [0.48, 0.48]].forEach(([cx, cy]) => {
+    const ck = new THREE.Mesh(cornerGeo, cornerMat);
+    ck.position.set(cx, cy, 0.01);
+    highlightMesh.add(ck);
+  });
+
   highlightMesh.visible = false;
   group.add(highlightMesh);
 

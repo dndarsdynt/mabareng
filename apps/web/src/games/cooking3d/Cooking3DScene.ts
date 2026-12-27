@@ -18,6 +18,14 @@ import {
 } from "../cooking/level";
 import {
   canAddToPlate,
+  getBurntResult,
+  getChoppedResult,
+  getCookedResult,
+  getItemLabel,
+  isBurntItem,
+  isChoppableRaw,
+  isCookableRaw,
+  isCookedItem,
   plateMatchesRecipe,
   RECIPES,
   type HeldObject,
@@ -95,11 +103,11 @@ interface ActiveOrder3D {
   remainingSec: number;
 }
 
-const CHEF_SPEED = 3.2;
-const DASH_SPEED = 7.4;
+const CHEF_SPEED = 3.6;
+const DASH_SPEED = 8.2;
 const DASH_DURATION = 0.16;
-const DASH_COOLDOWN = 1.2;
-const CHEF_RADIUS = 0.30;
+const DASH_COOLDOWN = 1.1;
+const CHEF_RADIUS = 0.32;
 
 const OFFSET_X = -GRID_COLS / 2 + 0.5;
 const OFFSET_Z = -GRID_ROWS / 2 + 0.5;
@@ -139,14 +147,14 @@ export function mountCooking3DGame(
   scene.environment = envRT.texture;
   scene.environmentIntensity = 0.36;
 
-  // Sculptural 3/4 cinema camera framing kitchen below floating sky ticket rail
-  const camera = new THREE.PerspectiveCamera(38, width / height, 0.1, 65);
+  // Sculptural 3/4 cinema camera framing the spacious 14x8 kitchen cleanly below ticket rail
+  const camera = new THREE.PerspectiveCamera(39, width / height, 0.1, 75);
   const fitCamera = (w: number, h: number) => {
     const aspect = w / Math.max(1, h);
     camera.aspect = aspect;
-    const baseDist = aspect < 1.55 ? 16.6 * (1.55 / aspect) : 16.0;
-    camera.position.set(0.45, baseDist * 0.65, baseDist * 0.80);
-    camera.lookAt(0, 1.42, -0.32);
+    const baseDist = aspect < 1.55 ? 20.0 * (1.55 / aspect) : 18.8;
+    camera.position.set(0.35, baseDist * 0.64, baseDist * 0.80);
+    camera.lookAt(0, 1.38, -0.18);
     camera.updateProjectionMatrix();
   };
   fitCamera(width, height);
@@ -161,10 +169,10 @@ export function mountCooking3DGame(
   sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.camera.near = 2;
   sun.shadow.camera.far = 36;
-  sun.shadow.camera.left = -9.2;
-  sun.shadow.camera.right = 9.2;
-  sun.shadow.camera.top = 7.2;
-  sun.shadow.camera.bottom = -7.2;
+  sun.shadow.camera.left = -11.5;
+  sun.shadow.camera.right = 11.5;
+  sun.shadow.camera.top = 8.8;
+  sun.shadow.camera.bottom = -8.8;
   sun.shadow.bias = -0.0002;
   sun.shadow.normalBias = 0.02;
   scene.add(sun);
@@ -174,12 +182,12 @@ export function mountCooking3DGame(
   scene.add(rimFill);
 
   // Cozy warm pools under range hood & serve pass-through
-  const hoodLight = new THREE.PointLight(0xffb44c, 2.1, 5.8, 1.5);
-  hoodLight.position.set(-4.0, 2.02, -2.85);
+  const hoodLight = new THREE.PointLight(0xffb44c, 2.2, 6.8, 1.4);
+  hoodLight.position.set(-4.5, 2.02, -3.35);
   scene.add(hoodLight);
 
-  const serveLight = new THREE.PointLight(0xffcf6e, 1.9, 5.6, 1.5);
-  serveLight.position.set(5.0, 2.30, -2.55);
+  const serveLight = new THREE.PointLight(0xffcf6e, 2.0, 6.2, 1.4);
+  serveLight.position.set(5.0, 2.30, -3.05);
   scene.add(serveLight);
 
   // Cutaway miniature café diorama (walls, window, hood, shelves, lamps, plants, dust)
@@ -215,7 +223,7 @@ export function mountCooking3DGame(
       const kind = grid[r][c];
       if (kind === "floor") continue;
 
-      const isIsland = r === 3 && (c === 4 || c === 5);
+      const isIsland = (r === 3 || r === 4) && c >= 4 && c <= 9;
       const built = createStationMesh(kind, textures, isIsland);
       built.group.position.set(wx, 0, wz);
       scene.add(built.group);
@@ -343,8 +351,9 @@ export function mountCooking3DGame(
     const recipe = forced ?? RECIPES[Math.floor(Math.random() * RECIPES.length)];
     orders.push({ uid: `ord-${orderSeq++}`, recipe, remainingSec: recipe.durationSec });
   };
-  spawnOrder(RECIPES[0]);
   spawnOrder(RECIPES[1]);
+  spawnOrder(RECIPES[4]);
+  spawnOrder(RECIPES[7]);
 
   const setFeedback = (text: string) => {
     feedbackText = text;
@@ -365,13 +374,13 @@ export function mountCooking3DGame(
 
     if (st.burnerGlow) {
       const m = st.burnerGlow.material as THREE.MeshStandardMaterial;
-      if (st.placed?.kind === "item" && st.placed.item === "egg_raw") {
+      if (st.placed?.kind === "item" && isCookableRaw(st.placed.item)) {
         m.emissiveIntensity = 1.6;
         m.color.setHex(0xff9f5c);
-      } else if (st.placed?.kind === "item" && st.placed.item === "egg_cooked") {
+      } else if (st.placed?.kind === "item" && isCookedItem(st.placed.item)) {
         m.emissiveIntensity = 2.1;
         m.color.setHex(0xff6b35);
-      } else if (st.placed?.kind === "item" && st.placed.item === "egg_burnt") {
+      } else if (st.placed?.kind === "item" && isBurntItem(st.placed.item)) {
         m.emissiveIntensity = 0.8;
         m.color.setHex(0x8c3024);
       } else {
@@ -382,7 +391,7 @@ export function mountCooking3DGame(
 
     if (!st.barBg || !st.barFill) return;
     const fillMat = st.barFill.material as THREE.MeshBasicMaterial;
-    if (st.kind === "board" && st.placed?.kind === "item" && st.placed.item === "lettuce_raw" && st.chopProgress > 0) {
+    if (st.kind === "board" && st.placed?.kind === "item" && isChoppableRaw(st.placed.item) && st.chopProgress > 0) {
       const pct = Math.min(1, st.chopProgress / CHOP_DURATION_SEC);
       st.barBg.visible = true;
       st.barFill.visible = true;
@@ -391,7 +400,7 @@ export function mountCooking3DGame(
       fillMat.color.setHex(0x4f67d6);
       return;
     }
-    if (st.kind === "stove" && st.placed?.kind === "item" && st.placed.item === "egg_raw") {
+    if (st.kind === "stove" && st.placed?.kind === "item" && isCookableRaw(st.placed.item)) {
       const pct = Math.min(1, st.cookTime / COOK_DURATION_SEC);
       st.barBg.visible = true;
       st.barFill.visible = true;
@@ -400,7 +409,7 @@ export function mountCooking3DGame(
       fillMat.color.setHex(0xe6a638);
       return;
     }
-    if (st.kind === "stove" && st.placed?.kind === "item" && st.placed.item === "egg_cooked") {
+    if (st.kind === "stove" && st.placed?.kind === "item" && isCookedItem(st.placed.item)) {
       const warnPct = Math.max(0, 1 - (st.cookTime - COOK_DURATION_SEC) / (BURN_DURATION_SEC - COOK_DURATION_SEC));
       st.barBg.visible = true;
       st.barFill.visible = true;
@@ -413,57 +422,86 @@ export function mountCooking3DGame(
     st.barFill.visible = false;
   };
 
+  // Directional forward-cone targeting so players ALWAYS select the counter their arrow points at!
   const findTargetCell = (chef: ChefEntity3D): { col: number; row: number } | null => {
-    const col = Math.floor(chef.x + chef.facingX * 0.62);
-    const row = Math.floor(chef.z + chef.facingZ * 0.62);
-    if (col < 0 || col >= GRID_COLS || row < 0 || row >= GRID_ROWS) return null;
-    if (grid[row][col] === "floor") return null;
-    return { col, row };
+    const baseC = Math.floor(chef.x);
+    const baseR = Math.floor(chef.z);
+    let best: { col: number; row: number } | null = null;
+    let bestScore = -Infinity;
+
+    for (let dr = -1; dr <= 1; dr++) {
+      for (let dc = -1; dc <= 1; dc++) {
+        if (dc === 0 && dr === 0) continue;
+        const c = baseC + dc;
+        const r = baseR + dr;
+        if (c < 0 || c >= GRID_COLS || r < 0 || r >= GRID_ROWS) continue;
+        if (grid[r][c] === "floor") continue;
+
+        const cx = c + 0.5;
+        const cz = r + 0.5;
+        const dx = cx - chef.x;
+        const dz = cz - chef.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist > 1.24) continue;
+
+        const dirX = dx / (dist || 1);
+        const dirZ = dz / (dist || 1);
+        const dot = dirX * chef.facingX + dirZ * chef.facingZ;
+        if (dot < -0.15 && dist > 0.88) continue;
+
+        const score = dot * 1.45 - dist * 0.55;
+        if (score > bestScore) {
+          bestScore = score;
+          best = { col: c, row: r };
+        }
+      }
+    }
+    return best;
   };
 
   const hintTexCache = new Map<string, THREE.CanvasTexture>();
 
   const labelForHeld = (obj: HeldObject): string => {
     if (obj.kind === "plate") return obj.contents.length > 0 ? "Hidangan" : "Piring";
-    switch (obj.item) {
-      case "bread": return "Roti";
-      case "lettuce_raw": return "Selada";
-      case "lettuce_chopped": return "Selada Siap";
-      case "egg_raw": return "Telur";
-      case "egg_cooked": return "Telur Matang";
-      case "egg_burnt": return "Gosong!";
-    }
+    return getItemLabel(obj.item);
   };
 
   const getStationHint = (st: StationState3D, chef: ChefEntity3D): { text: string; keyA: boolean } | null => {
-    if (st.kind === "crate_bread") return !chef.held ? { text: "Roti", keyA: true } : null;
+    if (st.kind === "crate_bread") return !chef.held ? { text: "Roti Tawar", keyA: true } : null;
+    if (st.kind === "crate_bun") return !chef.held ? { text: "Burger Bun", keyA: true } : null;
+    if (st.kind === "crate_croissant") return !chef.held ? { text: "Croissant", keyA: true } : null;
     if (st.kind === "crate_lettuce") return !chef.held ? { text: "Selada", keyA: true } : null;
+    if (st.kind === "crate_onion") return !chef.held ? { text: "Bawang", keyA: true } : null;
+    if (st.kind === "crate_tomato") return !chef.held ? { text: "Tomat", keyA: true } : null;
+    if (st.kind === "crate_cheese") return !chef.held ? { text: "Keju", keyA: true } : null;
     if (st.kind === "crate_egg") return !chef.held ? { text: "Telur", keyA: true } : null;
+    if (st.kind === "crate_patty") return !chef.held ? { text: "Patty", keyA: true } : null;
+    if (st.kind === "crate_mushroom") return !chef.held ? { text: "Jamur", keyA: true } : null;
     if (st.kind === "plates") return !chef.held ? { text: "Piring", keyA: true } : null;
     if (st.kind === "trash") return chef.held ? { text: "Buang", keyA: true } : { text: "Sampah", keyA: false };
     if (st.kind === "serve") {
       return chef.held?.kind === "plate"
-        ? { text: "Antar", keyA: true }
+        ? { text: "Antar!", keyA: true }
         : { text: "Meja Saji", keyA: false };
     }
     if (st.kind === "stove") {
       if (!st.placed) {
-        return chef.held?.kind === "item" && chef.held.item === "egg_raw"
-          ? { text: "Masak", keyA: true }
+        return chef.held?.kind === "item" && isCookableRaw(chef.held.item)
+          ? { text: `Masak ${getItemLabel(chef.held.item)}`, keyA: true }
           : { text: "Kompor", keyA: false };
       }
-      if (st.placed.kind === "item" && st.placed.item === "egg_raw") {
+      if (st.placed.kind === "item" && isCookableRaw(st.placed.item)) {
         return { text: "Memasak...", keyA: false };
       }
-      if (st.placed.kind === "item" && st.placed.item === "egg_cooked") {
-        if (!chef.held) return { text: "Ambil Telur", keyA: true };
+      if (st.placed.kind === "item" && isCookedItem(st.placed.item)) {
+        if (!chef.held) return { text: `Ambil ${getItemLabel(st.placed.item)}`, keyA: true };
         if (chef.held.kind === "plate" && tryCombine(chef.held, st.placed)) {
-          return { text: "Rakit Telur", keyA: true };
+          return { text: `Rakit`, keyA: true };
         }
-        return { text: "Telur Matang", keyA: false };
+        return { text: getItemLabel(st.placed.item), keyA: false };
       }
-      if (st.placed.kind === "item" && st.placed.item === "egg_burnt") {
-        return !chef.held ? { text: "Gosong!", keyA: true } : { text: "Gosong!", keyA: false };
+      if (st.placed.kind === "item" && isBurntItem(st.placed.item)) {
+        return !chef.held ? { text: "Buang Gosong!", keyA: true } : { text: "Gosong!", keyA: false };
       }
       return null;
     }
@@ -471,14 +509,13 @@ export function mountCooking3DGame(
       if (!st.placed) {
         return chef.held ? { text: "Taruh", keyA: true } : { text: "Talenan", keyA: false };
       }
-      if (st.placed.kind === "item" && st.placed.item === "lettuce_raw") {
-        return { text: "Potong (tahan)", keyA: true };
+      if (st.placed.kind === "item" && isChoppableRaw(st.placed.item)) {
+        return { text: `Potong ${getItemLabel(st.placed.item)}`, keyA: true };
       }
       if (!chef.held) return { text: labelForHeld(st.placed), keyA: true };
       if (tryCombine(chef.held, st.placed)) return { text: "Rakit", keyA: true };
       return null;
     }
-    // counter: stay quiet when completely empty and player empty-handed
     if (!st.placed) return chef.held ? { text: "Taruh", keyA: true } : null;
     if (!chef.held) return { text: labelForHeld(st.placed), keyA: true };
     if (tryCombine(chef.held, st.placed)) return { text: "Rakit", keyA: true };
@@ -498,7 +535,7 @@ export function mountCooking3DGame(
       mat.needsUpdate = true;
       st.hintKey = key;
     }
-    const baseY = st.barBg?.visible ? 2.18 : 1.72;
+    const baseY = st.barBg?.visible ? 2.24 : 1.76;
     st.hintSprite.position.y = baseY + Math.sin(elapsed * 4.5) * 0.025;
     st.hintSprite.visible = true;
   };
@@ -525,8 +562,15 @@ export function mountCooking3DGame(
 
     if (!chef.held) {
       if (st.kind === "crate_bread") { chef.held = { kind: "item", item: "bread" }; soundFx.playPick(); refreshAnchor(chef.rig.holdAnchor, chef.held); return; }
+      if (st.kind === "crate_bun") { chef.held = { kind: "item", item: "bun" }; soundFx.playPick(); refreshAnchor(chef.rig.holdAnchor, chef.held); return; }
+      if (st.kind === "crate_croissant") { chef.held = { kind: "item", item: "croissant" }; soundFx.playPick(); refreshAnchor(chef.rig.holdAnchor, chef.held); return; }
       if (st.kind === "crate_lettuce") { chef.held = { kind: "item", item: "lettuce_raw" }; soundFx.playPick(); refreshAnchor(chef.rig.holdAnchor, chef.held); return; }
+      if (st.kind === "crate_onion") { chef.held = { kind: "item", item: "onion_raw" }; soundFx.playPick(); refreshAnchor(chef.rig.holdAnchor, chef.held); return; }
+      if (st.kind === "crate_tomato") { chef.held = { kind: "item", item: "tomato_raw" }; soundFx.playPick(); refreshAnchor(chef.rig.holdAnchor, chef.held); return; }
+      if (st.kind === "crate_cheese") { chef.held = { kind: "item", item: "cheese_raw" }; soundFx.playPick(); refreshAnchor(chef.rig.holdAnchor, chef.held); return; }
       if (st.kind === "crate_egg") { chef.held = { kind: "item", item: "egg_raw" }; soundFx.playPick(); refreshAnchor(chef.rig.holdAnchor, chef.held); return; }
+      if (st.kind === "crate_patty") { chef.held = { kind: "item", item: "patty_raw" }; soundFx.playPick(); refreshAnchor(chef.rig.holdAnchor, chef.held); return; }
+      if (st.kind === "crate_mushroom") { chef.held = { kind: "item", item: "mushroom_raw" }; soundFx.playPick(); refreshAnchor(chef.rig.holdAnchor, chef.held); return; }
       if (st.kind === "plates") { chef.held = { kind: "plate", contents: [] }; soundFx.playPick(); refreshAnchor(chef.rig.holdAnchor, chef.held); return; }
     }
 
@@ -565,7 +609,7 @@ export function mountCooking3DGame(
     }
 
     if (st.kind === "stove") {
-      if (!st.placed && chef.held?.kind === "item" && chef.held.item === "egg_raw") {
+      if (!st.placed && chef.held?.kind === "item" && isCookableRaw(chef.held.item)) {
         st.placed = chef.held;
         st.cookTime = 0;
         chef.held = null;
@@ -608,7 +652,7 @@ export function mountCooking3DGame(
         return;
       }
       if (st.placed && !chef.held) {
-        if (st.kind === "board" && st.placed.kind === "item" && st.placed.item === "lettuce_raw") return;
+        if (st.kind === "board" && st.placed.kind === "item" && isChoppableRaw(st.placed.item)) return;
         chef.held = st.placed;
         st.placed = null;
         st.chopProgress = 0;
@@ -831,40 +875,49 @@ export function mountCooking3DGame(
           while (diff < -Math.PI) diff += Math.PI * 2;
           chef.facingAngle += diff * Math.min(1, dt * 15);
 
-          const sq = chef.squashTimer > 0 ? 1.13 : 1.0;
-          const breathY = moving ? 1.0 : 1.0 + Math.sin(chef.idlePhase) * 0.018;
+          const sq = (chef.squashTimer > 0 ? 1.13 : 1.0) * 1.26;
+          const breathY = (moving ? 1.0 : 1.0 + Math.sin(chef.idlePhase) * 0.018) * 1.26;
           chef.rig.root.position.set(chef.x - GRID_COLS / 2, 0, chef.z - GRID_ROWS / 2);
           chef.rig.bodyGroup.position.y = bobY;
           chef.rig.bodyGroup.rotation.y = chef.facingAngle;
-          chef.rig.bodyGroup.scale.set(sq, chef.squashTimer > 0 ? 0.89 : breathY, sq);
+          chef.rig.bodyGroup.scale.set(sq, (chef.squashTimer > 0 ? 0.89 : 1.0) * breathY, sq);
 
           const cell = findTargetCell(chef);
           if (cell) {
             const st = stations.get(`${cell.col},${cell.row}`);
             if (st) {
               st.highlightMesh.visible = true;
-              const pulse = 1.25 + Math.sin(elapsed * 6.5) * 0.04;
+              const pulse = 1.36 + Math.sin(elapsed * 7.2) * 0.05;
               st.highlightMesh.scale.set(pulse, pulse, 1);
+              st.highlightMesh.position.y = 1.03 + Math.sin(elapsed * 7.2) * 0.02;
 
               const hint = getStationHint(st, chef);
               if (hint && (!st.hintSprite.visible || hint.keyA)) {
                 applyStationHint(st, hint);
               }
 
-              if (chef.holdingA && st.kind === "board" && st.placed?.kind === "item" && st.placed.item === "lettuce_raw") {
+              if (chef.holdingA && st.kind === "board" && st.placed?.kind === "item" && isChoppableRaw(st.placed.item)) {
                 st.activeChop = true;
                 st.chopProgress += dt;
-                // Animated chopping hand bounce!
                 chef.rig.rightHand.position.y = 0.54 + Math.abs(Math.sin(elapsed * 22)) * 0.14;
                 if (chopSoundTimer <= 0) {
                   soundFx.playChop();
                   chopSoundTimer = 0.28;
-                  spawnBurst(st.col + OFFSET_X, 1.15, st.row + OFFSET_Z, 0x78c781, 4);
+                  const burstColor =
+                    st.placed.item === "tomato_raw"
+                      ? 0xf2524a
+                      : st.placed.item === "onion_raw"
+                      ? 0xb866a4
+                      : st.placed.item === "cheese_raw"
+                      ? 0xffd136
+                      : 0x78c781;
+                  spawnBurst(st.col + OFFSET_X, 1.15, st.row + OFFSET_Z, burstColor, 4);
                 }
                 if (st.chopProgress >= CHOP_DURATION_SEC) {
-                  st.placed = { kind: "item", item: "lettuce_chopped" };
+                  const res = getChoppedResult(st.placed.item);
+                  if (res) st.placed = { kind: "item", item: res };
                   st.chopProgress = 0;
-                  soundFx.playPick();
+                  soundFx.playReady();
                 }
                 refreshStation(st);
               }
@@ -887,29 +940,30 @@ export function mountCooking3DGame(
           }
         }
 
-        if (st.kind === "stove" && st.placed?.kind === "item" && (st.placed.item === "egg_raw" || st.placed.item === "egg_cooked" || st.placed.item === "egg_burnt")) {
+        if (st.kind === "stove" && st.placed?.kind === "item" && (isCookableRaw(st.placed.item) || isCookedItem(st.placed.item) || isBurntItem(st.placed.item))) {
           if (st.panGroup) {
-            const jiggle = st.placed.item === "egg_cooked" ? 0.015 : 0.008;
+            const jiggle = isCookedItem(st.placed.item) ? 0.015 : 0.008;
             st.panGroup.position.x = Math.sin(elapsed * 32) * jiggle;
             st.panGroup.position.z = Math.cos(elapsed * 28) * jiggle;
           }
-          if (st.placed.item === "egg_raw" || st.placed.item === "egg_cooked") {
+          if (isCookableRaw(st.placed.item) || isCookedItem(st.placed.item)) {
             st.cookTime += dt;
             st.steamTimer -= dt;
             if (st.steamTimer <= 0) {
               spawnSteam(st.col + OFFSET_X, st.row + OFFSET_Z, false);
-              st.steamTimer = st.placed.item === "egg_cooked" ? 0.28 : 0.48;
+              st.steamTimer = isCookedItem(st.placed.item) ? 0.28 : 0.48;
             }
-            if (st.placed.item === "egg_raw" && st.cookTime >= COOK_DURATION_SEC) {
-              st.placed = { kind: "item", item: "egg_cooked" };
-              soundFx.playPick();
-            } else if (st.placed.item === "egg_cooked" && st.cookTime >= BURN_DURATION_SEC) {
-              st.placed = { kind: "item", item: "egg_burnt" };
+            if (isCookableRaw(st.placed.item) && st.cookTime >= COOK_DURATION_SEC) {
+              const cooked = getCookedResult(st.placed.item);
+              if (cooked) st.placed = { kind: "item", item: cooked };
+              soundFx.playReady();
+            } else if (isCookedItem(st.placed.item) && st.cookTime >= BURN_DURATION_SEC) {
+              const burnt = getBurntResult(st.placed.item);
+              if (burnt) st.placed = { kind: "item", item: burnt };
               soundFx.playServeBad();
             }
             refreshStation(st);
           } else {
-            // Dark smoke puff on burnt egg
             st.steamTimer -= dt;
             if (st.steamTimer <= 0) {
               spawnSteam(st.col + OFFSET_X, st.row + OFFSET_Z, true);
@@ -991,11 +1045,11 @@ export function mountCooking3DGame(
       chef.vx = 0;
       chef.vz = 0;
       chef.holdingA = false;
-      chef.rig.bodyGroup.scale.setScalar(0.88);
+      chef.rig.bodyGroup.scale.setScalar(1.08);
       (chef.rig.playerRing.material as THREE.MeshBasicMaterial).opacity = 0.25;
       chef.rig.root.remove(chef.rig.nameSprite);
       chef.rig.nameSprite = makeNameSprite(`${chef.player.nickname} (putus)`, chef.rig.badgeHex);
-      chef.rig.nameSprite.position.set(0, 1.90, 0);
+      chef.rig.nameSprite.position.set(0, 2.38, 0);
       chef.rig.root.add(chef.rig.nameSprite);
 
       if (chef.held) {
@@ -1018,11 +1072,11 @@ export function mountCooking3DGame(
       const chef = chefs.get(playerId);
       if (!chef) return;
       chef.connected = true;
-      chef.rig.bodyGroup.scale.setScalar(1);
-      (chef.rig.playerRing.material as THREE.MeshBasicMaterial).opacity = 0.72;
+      chef.rig.bodyGroup.scale.setScalar(1.26);
+      (chef.rig.playerRing.material as THREE.MeshBasicMaterial).opacity = 0.96;
       chef.rig.root.remove(chef.rig.nameSprite);
       chef.rig.nameSprite = makeNameSprite(chef.player.nickname, chef.rig.badgeHex);
-      chef.rig.nameSprite.position.set(0, 1.90, 0);
+      chef.rig.nameSprite.position.set(0, 2.38, 0);
       chef.rig.root.add(chef.rig.nameSprite);
     },
     setMuted: (m) => soundFx.setMuted(m),

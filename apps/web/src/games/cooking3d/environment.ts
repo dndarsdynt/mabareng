@@ -251,30 +251,28 @@ export function buildKitchenDiorama(tex: KitchenTextures): DioramaHandles {
   topBeam.castShadow = true;
   group.add(topBeam);
 
-  // ---- REFINED RANGE HOOD above Stoves (cols 1-2, x = -4.0) ----
-  // Pyramid radius 1.04 -> bottom width 1.04*sqrt(2)*1.32 = 1.94 (neatly inside 2.18 brass lip!)
+  // ---- REFINED RANGE HOOD above Stoves (cols 1-3, x = -4.5) ----
   const hoodGroup = new THREE.Group();
-  hoodGroup.position.set(-4.0, 2.52, wallZ + 0.40);
+  hoodGroup.position.set(-4.5, 2.52, wallZ + 0.40);
   const hoodBody = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.42, 1.04, 0.56, 4),
+    new THREE.CylinderGeometry(0.54, 1.38, 0.58, 4),
     darkSlateMat
   );
   hoodBody.rotation.y = Math.PI / 4;
-  hoodBody.scale.set(1.32, 1, 0.72);
-  const hoodLip = new THREE.Mesh(new RoundedBoxGeometry(2.18, 0.14, 1.04, 2, 0.03), brassMat);
+  hoodBody.scale.set(1.42, 1, 0.72);
+  const hoodLip = new THREE.Mesh(new RoundedBoxGeometry(3.10, 0.14, 1.04, 2, 0.03), brassMat);
   hoodLip.position.y = -0.30;
-  // Brass rivets along front hood lip
-  for (let i = -3; i <= 3; i++) {
+  for (let i = -4; i <= 4; i++) {
     const rv = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 6), copperMat);
-    rv.position.set(i * 0.29, -0.30, 0.525);
+    rv.position.set(i * 0.32, -0.30, 0.525);
     hoodGroup.add(rv);
   }
-  const flue = new THREE.Mesh(new RoundedBoxGeometry(0.66, 0.86, 0.46, 2, 0.04), darkSlateMat);
+  const flue = new THREE.Mesh(new RoundedBoxGeometry(0.76, 0.86, 0.46, 2, 0.04), darkSlateMat);
   flue.position.set(0, 0.69, -0.18);
-  const flueCollar = new THREE.Mesh(new RoundedBoxGeometry(0.76, 0.08, 0.54, 2, 0.02), brassMat);
+  const flueCollar = new THREE.Mesh(new RoundedBoxGeometry(0.86, 0.08, 0.54, 2, 0.02), brassMat);
   flueCollar.position.set(0, 0.30, -0.18);
   const glowStrip = new THREE.Mesh(
-    new THREE.PlaneGeometry(1.76, 0.22),
+    new THREE.PlaneGeometry(2.60, 0.22),
     new THREE.MeshBasicMaterial({ color: 0xffdc80 })
   );
   glowStrip.rotation.x = Math.PI / 2;
@@ -283,12 +281,12 @@ export function buildKitchenDiorama(tex: KitchenTextures): DioramaHandles {
   enableShadows(hoodGroup, true, true);
   group.add(hoodGroup);
 
-  // Hanging copper saucepan & skillet rack left of hood (x = -5.45)
+  // Hanging copper saucepan & skillet rack left of hood (x = -6.45)
   const potRail = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.78, 8), brassMat);
   potRail.rotation.z = Math.PI / 2;
-  potRail.position.set(-5.42, 1.98, wallZ + 0.18);
+  potRail.position.set(-6.40, 1.98, wallZ + 0.18);
   group.add(potRail);
-  [[-5.62, 0.12], [-5.25, 0.15]].forEach(([px, r], i) => {
+  [[-6.58, 0.12], [-6.22, 0.15]].forEach(([px, r], i) => {
     const potH = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.26, 0.03), darkSlateMat);
     potH.position.set(px, 1.82, wallZ + 0.19);
     const pot = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.06, 16), i === 0 ? copperMat : steelMat);
@@ -397,11 +395,11 @@ export function buildKitchenDiorama(tex: KitchenTextures): DioramaHandles {
   clockDial.position.set(2.0, 3.22, wallZ + 0.185);
   group.add(clockRim, clockDial);
 
-  // ---- SERVE PASS-THROUGH AWNING & HANGING GOLDEN TICKETS (x = 5.0) ----
-  const passFrame = new THREE.Mesh(new RoundedBoxGeometry(2.26, 0.16, 0.28, 2, 0.03), walnutMat);
+  // ---- SERVE PASS-THROUGH AWNING & HANGING GOLDEN TICKETS (cols 11-12, x = 5.0) ----
+  const passFrame = new THREE.Mesh(new RoundedBoxGeometry(2.36, 0.16, 0.28, 2, 0.03), walnutMat);
   passFrame.position.set(5.0, 2.98, wallZ + 0.18);
   const passAwning = new THREE.Mesh(
-    new RoundedBoxGeometry(2.22, 0.11, 0.78, 2, 0.03),
+    new RoundedBoxGeometry(2.32, 0.11, 0.78, 2, 0.03),
     new THREE.MeshStandardMaterial({ map: tex.awningStripe, roughness: 0.65 })
   );
   passAwning.position.set(5.0, 2.78, wallZ + 0.44);
@@ -409,17 +407,17 @@ export function buildKitchenDiorama(tex: KitchenTextures): DioramaHandles {
   passAwning.castShadow = true;
   group.add(passFrame, passAwning);
 
-  // Brass ticket rail + 4 crisp order tickets clipped cleanly clear of corner plant
+  // Brass ticket rail + 4 crisp order tickets
   const ticketRail = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 1.72, 10), brassMat);
   ticketRail.rotation.z = Math.PI / 2;
-  ticketRail.position.set(4.85, 2.34, wallZ + 0.34);
+  ticketRail.position.set(5.0, 2.34, wallZ + 0.34);
   group.add(ticketRail);
   [-0.60, -0.20, 0.20, 0.60].forEach((tx, idx) => {
     const tk = new THREE.Mesh(
       new THREE.PlaneGeometry(0.27, 0.40),
       new THREE.MeshStandardMaterial({ map: tex.ticketPaper, side: THREE.DoubleSide, roughness: 0.86 })
     );
-    tk.position.set(4.85 + tx, 2.13, wallZ + 0.36);
+    tk.position.set(5.0 + tx, 2.13, wallZ + 0.36);
     tk.rotation.z = (idx % 2 === 0 ? 1 : -1) * 0.05;
     group.add(tk);
   });
@@ -445,10 +443,10 @@ export function buildKitchenDiorama(tex: KitchenTextures): DioramaHandles {
   const bulbGeo = new THREE.SphereGeometry(0.068, 10, 8);
   const pennantColors = [0xe85a5a, 0xffc640, 0x45b884, 0x4f74e0, 0xf28b44];
   const pennantGeo = new THREE.ConeGeometry(0.11, 0.22, 3);
-  const bulbCount = 15;
+  const bulbCount = 17;
   for (let i = 0; i < bulbCount; i++) {
     const t = i / (bulbCount - 1);
-    const bx = -5.7 + t * 11.4;
+    const bx = -6.6 + t * 13.2;
     const sag = Math.sin(t * Math.PI) * 0.10;
     const by = 3.60 - sag;
     const bulb = new THREE.Mesh(
@@ -519,15 +517,17 @@ export function buildKitchenDiorama(tex: KitchenTextures): DioramaHandles {
   capJar.position.set(GRID_COLS / 2 + 0.14, 1.68, -0.35);
   group.add(capBowlA, capBowlB, capJar);
 
-  // Decorative woven coral café runner rug centered cleanly on the kitchen aisle
-  const rug = new THREE.Mesh(
-    new THREE.PlaneGeometry(3.2, 1.25),
-    new THREE.MeshStandardMaterial({ map: tex.wovenRug, roughness: 0.92 })
-  );
-  rug.rotation.x = -Math.PI / 2;
-  rug.position.set(0, 0.008, -1.52);
-  rug.receiveShadow = true;
-  group.add(rug);
+  // Two decorative woven coral café runner rugs centered along the wide back & front aisles
+  for (const rz of [-2.02, 1.98]) {
+    const rug = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.8, 1.15),
+      new THREE.MeshStandardMaterial({ map: tex.wovenRug, roughness: 0.92 })
+    );
+    rug.rotation.x = -Math.PI / 2;
+    rug.position.set(0, 0.008, rz);
+    rug.receiveShadow = true;
+    group.add(rug);
+  }
 
   // Subtle floating golden dust motes
   const moteCount = 48;
