@@ -1,5 +1,5 @@
 import { SoundIcon } from "./Icons";
-import { getItemIconPath } from "../games/cooking/recipes";
+import { getItemIconPath, getItemLabel, type ItemKind } from "../games/cooking/recipes";
 import type { CookingHUDState } from "../games/types";
 
 interface GameHudOverlayProps {
@@ -21,10 +21,24 @@ function formatClock(sec: number): string {
   return `${m}:${rem.toString().padStart(2, "0")}`;
 }
 
+function IngredientChip({ item }: { item: string }) {
+  const label = getItemLabel(item as ItemKind);
+  return (
+    <img
+      src={getItemIconPath(item)}
+      alt={label}
+      title={label}
+      width={36}
+      height={36}
+      style={{ objectFit: "contain" }}
+    />
+  );
+}
+
 function getRecipeTheme(title: string, ingredientCount: number): "salad" | "egg" | "combo" {
   const t = title.toLowerCase();
-  if (t.includes("selada") && ingredientCount === 2) return "salad";
-  if (t.includes("telur") && ingredientCount === 2) return "egg";
+  if (t.includes("salad") || (t.includes("selada") && ingredientCount === 2)) return "salad";
+  if (t.includes("croissant") || (t.includes("telur") && ingredientCount <= 3)) return "egg";
   return "combo";
 }
 
@@ -81,11 +95,11 @@ export function GameHudOverlay({
                   </div>
 
                   <div className="ticket-paper-body">
-                    <div className="ticket-ingredients">
+                    <div className={`ticket-ingredients ${ord.ingredients.length >= 4 ? "is-dense" : ""}`}>
                       {ord.ingredients.map((it, i) => (
                         <span key={it} className="ticket-ing-item">
                           {i > 0 && <span className="ticket-plus" aria-hidden="true">+</span>}
-                          <img src={getItemIconPath(it)} alt={it} width={40} height={40} />
+                          <IngredientChip item={it} />
                         </span>
                       ))}
                     </div>

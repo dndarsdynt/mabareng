@@ -22,6 +22,14 @@ const HarvestPreviewScreen = import.meta.env.DEV
     )
   : null;
 
+const LaptopResultScreen = import.meta.env.DEV
+  ? lazy(() =>
+      import("./screens/LaptopResultScreen").then((m) => ({
+        default: m.LaptopResultScreen,
+      }))
+    )
+  : null;
+
 function parseRoute(pathname: string) {
   const parts = pathname.split("/").filter(Boolean);
   if (parts.length === 0) return { page: "landing" as const };
@@ -30,6 +38,9 @@ function parseRoute(pathname: string) {
   }
   if (import.meta.env.DEV && parts[0] === "preview" && parts[1] === "rebut-panen") {
     return { page: "preview_harvest" as const };
+  }
+  if (import.meta.env.DEV && parts[0] === "preview" && parts[1] === "result") {
+    return { page: "preview_result" as const };
   }
   if (parts[0] === "start") return { page: "start" as const };
   if (parts[0] === "room" && parts[1]) return { page: "room" as const, code: parts[1].toUpperCase() };
@@ -88,6 +99,42 @@ export function App() {
     return HarvestPreviewScreen ? (
       <Suspense fallback={null}>
         <HarvestPreviewScreen onExit={() => navigate("/")} />
+      </Suspense>
+    ) : null;
+  }
+
+  if (route.page === "preview_result") {
+    return LaptopResultScreen ? (
+      <Suspense fallback={null}>
+        <LaptopResultScreen
+          snapshot={{
+            code: "HGGH",
+            status: "results",
+            hostPlayerId: "p1",
+            screenConnected: true,
+            selectedGameId: "dapur-santai",
+            catalogIndex: 0,
+            participantIds: ["p1", "p2", "p3"],
+            countdownSeconds: null,
+            pauseReason: null,
+            reconnectDeadlineAt: null,
+            controllerTestActive: false,
+            players: [
+              { id: "p1", nickname: "Dinda", avatarId: "avatar_1", role: "host", connected: true, joinedAt: 1 },
+              { id: "p2", nickname: "Salsa", avatarId: "avatar_2", role: "player", connected: true, joinedAt: 2 },
+              { id: "p3", nickname: "Raka", avatarId: "avatar_3", role: "player", connected: true, joinedAt: 3 },
+            ],
+            mutedMainAudio: false,
+            sessionScores: { p1: 2065, p2: 2065, p3: 1420 },
+            lastResult: {
+              gameId: "dapur-santai",
+              mode: "cooperative",
+              score: 830,
+              summaryText: "6 pesanan diantar (3 bintang)!",
+              completedAt: Date.now(),
+            },
+          }}
+        />
       </Suspense>
     ) : null;
   }

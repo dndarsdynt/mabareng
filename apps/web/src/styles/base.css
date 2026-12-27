@@ -1237,7 +1237,25 @@ button:disabled {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.ticket-ingredients.is-dense {
+  gap: 3px;
+}
+
+.ticket-ingredients.is-dense .ticket-ing-item {
+  gap: 3px;
+}
+
+.ticket-ingredients.is-dense .ticket-ing-item img {
+  width: 30px;
+  height: 30px;
+}
+
+.ticket-ingredients.is-dense .ticket-plus {
+  font-size: 0.85rem;
 }
 
 .ticket-ing-item {
@@ -1590,46 +1608,331 @@ button:disabled {
   line-height: 1;
 }
 
-.result-wrap {
-  flex: 1;
+/* ===== Celebratory Result Stage (Cookmate! & Rebut Panen!) ===== */
+.result-stage {
+  position: fixed;
+  inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 24px 0;
+  padding: 24px;
+  overflow: hidden;
+  z-index: 40;
 }
 
-.result-card {
+.result-stage.theme-cook {
+  background: radial-gradient(circle at 50% 35%, #3a4f5e 0%, #1d2833 68%, #121920 100%);
+}
+
+.result-stage.theme-harvest {
+  background: radial-gradient(circle at 50% 30%, #4ba868 0%, #246342 62%, #133626 100%);
+}
+
+.result-sunburst {
+  position: absolute;
+  width: 960px;
+  height: 960px;
+  border-radius: 9999px;
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgba(255, 224, 122, 0.08) 0deg 14deg,
+    rgba(255, 224, 122, 0) 14deg 30deg
+  );
+  animation: resultSpinSlow 28s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes resultSpinSlow {
+  to { transform: rotate(360deg); }
+}
+
+.result-confetti-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.result-confetti-piece {
+  position: absolute;
+  top: -28px;
+  border-radius: 3px;
+  opacity: 0.94;
+  animation-name: confettiFall;
+  animation-timing-function: ease-in;
+  animation-iteration-count: infinite;
+}
+
+@keyframes confettiFall {
+  0% {
+    transform: translateY(-20px) rotate(0deg);
+    opacity: 1;
+  }
+  85% {
+    opacity: 0.92;
+  }
+  100% {
+    transform: translateY(108vh) rotate(540deg);
+    opacity: 0;
+  }
+}
+
+.result-plaque {
+  position: relative;
+  z-index: 2;
   width: 100%;
-  max-width: 680px;
-  padding: 40px 32px;
+  max-width: 740px;
+  padding: 40px 34px 32px;
+  border-radius: 22px;
+  background: linear-gradient(180deg, #fffdf7 0%, #f5e6c8 100%);
+  border: 4px solid #4a2d12;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.85),
+    0 10px 0 #2e1a09,
+    0 24px 48px rgba(8, 12, 18, 0.55);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 18px;
+  gap: 16px;
   text-align: center;
+  animation: plaquePop 0.45s cubic-bezier(0.22, 1.35, 0.36, 1) both;
 }
 
-.stars-row {
-  display: flex;
-  gap: 12px;
+@keyframes plaquePop {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.result-ribbon-top {
+  margin-top: -58px;
+  display: inline-flex;
   align-items: center;
+  gap: 8px;
+  padding: 7px 22px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #2b8a64 0%, #1c6347 100%);
+  border: 3px solid #fff3d6;
+  box-shadow: 0 4px 0 #113b2a;
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-size: 0.86rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
 }
 
-.result-participants {
+.result-ribbon-sep {
+  opacity: 0.65;
+}
+
+.result-title {
+  margin: 4px 0 0;
+  font-family: var(--font-display);
+  font-size: clamp(2.2rem, 4.8vw, 3.2rem);
+  font-weight: 800;
+  color: #26180d;
+  line-height: 1.05;
+}
+
+.result-stars-row {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  margin-top: 2px;
+}
+
+.result-star-svg {
+  transform: scale(0.7);
+  opacity: 0;
+  animation: starPopIn 0.42s cubic-bezier(0.22, 1.5, 0.36, 1) forwards;
+}
+
+.result-star-svg.is-lit {
+  filter: drop-shadow(0 5px 8px rgba(176, 118, 8, 0.42));
+}
+
+@keyframes starPopIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.25) rotate(-28deg);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.16) rotate(6deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+.result-crown-wrap {
+  filter: drop-shadow(0 6px 10px rgba(84, 48, 4, 0.35));
+  animation: starPopIn 0.5s cubic-bezier(0.22, 1.4, 0.36, 1) both;
+}
+
+.result-score-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 240px;
+  padding: 12px 28px 10px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #24333d 0%, #162028 100%);
+  border: 3px solid #754a24;
+  box-shadow: 0 4px 0 #3c220c;
+}
+
+.result-score-label {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: #e8d8b8;
+}
+
+.result-score-num {
+  font-family: var(--font-display);
+  font-size: clamp(2.8rem, 6vw, 4.1rem);
+  font-weight: 800;
+  line-height: 1.04;
+  color: #ffe26a;
+}
+
+.result-summary {
+  margin: 0;
+  color: #543b24;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.result-players-grid {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
   justify-content: center;
+  width: 100%;
 }
 
-.result-chip {
+.result-player-card {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 18px 10px 10px;
+  border-radius: 14px;
+  background: #ffffff;
+  border: 2.5px solid #4a2d12;
+  box-shadow: 0 3px 0 #331d09;
+  animation: plaquePop 0.38s cubic-bezier(0.22, 1.25, 0.36, 1) both;
+}
+
+.result-player-card.is-winner {
+  background: linear-gradient(180deg, #fff5bf 0%, #f7cf59 100%);
+  border-color: #6b4104;
+  box-shadow: 0 4px 0 #472a02;
+}
+
+.result-winner-tag {
+  position: absolute;
+  top: -10px;
+  right: 10px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #c93a30;
+  border: 1.5px solid #fff3d6;
+  color: #ffffff;
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+.result-player-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.15;
+}
+
+.result-player-meta strong {
+  font-size: 1rem;
+  color: #26180d;
+}
+
+.result-player-meta span {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #634930;
+}
+
+.result-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.result-fx-btn {
+  padding: 9px 18px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #4066eb 0%, #2d4cc0 100%);
+  border: 2.2px solid #16286e;
+  box-shadow: 0 3px 0 #0f1d52;
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-size: 0.9rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.result-fx-btn:hover {
+  background: linear-gradient(180deg, #4f74f5 0%, #3758d1 100%);
+}
+
+.result-fx-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #0f1d52;
+}
+
+.result-fx-btn:focus-visible {
+  outline: 3px solid #ffe066;
+  outline-offset: 2px;
+}
+
+.result-host-note {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 14px 8px 8px;
-  border-radius: 14px;
-  background: var(--color-bg);
-  border: 1.5px solid var(--color-border-hair);
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: #f8eed9;
+  border: 1.8px solid #b59467;
+  color: #3d2814;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .result-sunburst,
+  .result-confetti-piece,
+  .result-plaque,
+  .result-star-svg,
+  .result-crown-wrap,
+  .result-player-card {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+  .result-confetti-layer {
+    display: none;
+  }
 }
 
 /* ===== Rebut Panen! Hanging Orchard Bunting Scoreboard ===== */
