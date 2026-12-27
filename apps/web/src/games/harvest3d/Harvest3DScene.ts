@@ -89,6 +89,10 @@ interface HarvesterEntity {
   idlePhase: number;
   blinkTimer: number;
   botThinkTimer: number;
+  botRetargetTimer: number;
+  botDashTimer: number;
+  botTargetId: number | null;
+  botWanderAngle: number;
   connected: boolean;
   score: number;
   carrying: FruitKind[];
@@ -201,7 +205,7 @@ export function mountHarvest3DGame(
 
     const sx = Math.cos(angle) * 2.85;
     const sz = Math.sin(angle) * 2.85;
-    const rig = createHarvesterMesh(palette, p.nickname, textures);
+    const rig = createHarvesterMesh(palette, p.nickname, textures, idx);
     rig.root.position.set(sx, 0, sz);
     scene.add(rig.root);
 
@@ -236,7 +240,11 @@ export function mountHarvest3DGame(
       walkPhase: idx * 1.1,
       idlePhase: idx * 1.5,
       blinkTimer: 1.6 + idx * 0.7,
-      botThinkTimer: 0,
+      botThinkTimer: 0.25 + idx * 0.15,
+      botRetargetTimer: 0.1 + idx * 0.12,
+      botDashTimer: 3.5 + idx * 1.4,
+      botTargetId: null,
+      botWanderAngle: angle + Math.PI * 0.5,
       connected: p.connected,
       score: 0,
       carrying: [],
@@ -526,66 +534,140 @@ export function mountHarvest3DGame(
 
   const updateBotAI = (bot: HarvesterEntity, dt: number) => {
     bot.botThinkTimer -= dt;
+    bot.botRetargetTimer -= dt;
+    bot.botDashTimer -= dt;
     const distBasket = Math.hypot(bot.x - bot.basketX, bot.z - bot.basketZ);
+    const allBots = [...harvesters.values()];
 
-    // Go score if full or carrying a Golden Star!
+    // Softly blend velocity & facing for smooth, non-twitchy steering
+    const steerToward = (desX: number, desZ: number, rate = 6.5) => {
+      const k = 1 - Math.exp(-rate * dt);
+      bot.vx += (desX - bot.vx) * k;
+      bot.vz += (desZ - bot.vz) * k;
+      const mag = Math.hypot(bot.vx, bot.vz);
+      if (mag > 0.14) {
+        bot.facingX = bot.vx / mag;
+        bot.facingZ = bot.vz / mag;
+      }
+    };
+
+    // Gentle separation force so bots curve cleanly around other players instead of clumping & jittering
+    const separation = (): [number, number] => {
+      let sx = 0;
+      let sz = 0;
+      for (const other of allBots) {
+        if (other.player.id === bot.player.id || !other.connected) continue;
+        const dx = bot.x - other.x;
+        const dz = bot.z - other.z;
+        const d = Math.hypot(dx, dz);
+        if (d > 0.001 && d < 1.35) {
+          const w = (1.35 - d) / 1.35;
+          sx += (dx / d) * w * 0.85;
+          sz += (dz / d) * w * 0.85;
+        }
+      }
+      return [sx, sz];
+    };
+
+    const [sepX, sepZ] = separation();
+
+    // Go score if full, carrying a Golden Star, or round is almost over
     const shouldScore =
       bot.carrying.length >= MAX_CARRY ||
       bot.carrying.includes("star") ||
       (bot.carrying.length > 0 && timeRemaining < 8);
 
     if (shouldScore) {
+      bot.botTargetId = null;
       const dx = bot.basketX - bot.x;
       const dz = bot.basketZ - bot.z;
       const d = Math.hypot(dx, dz) || 1;
-      bot.vx = dx / d;
-      bot.vz = dz / d;
-      bot.facingX = bot.vx;
-      bot.facingZ = bot.vz;
-      if (distBasket <= THROW_AUTO_AIM_RANGE - 0.8 && bot.botThinkTimer <= 0) {
+      const speed = distBasket < THROW_AUTO_AIM_RANGE ? 0.45 : 0.92;
+      const desX = (dx / d) * speed + sepX * 0.4;
+      const desZ = (dz / d) * speed + sepZ * 0.4;
+      const dm = Math.hypot(desX, desZ);
+      steerToward(dm > 1 ? desX / dm : desX, dm > 1 ? desZ / dm : desZ, 6.2);
+
+      if (distBasket <= THROW_AUTO_AIM_RANGE - 0.55 && bot.botThinkTimer <= 0) {
         handleActionA(bot);
-        bot.botThinkTimer = 0.28;
+        bot.botThinkTimer = 0.42;
       }
       return;
     }
 
-    // Find highest-value nearby fruit
-    let targetFruit: GroundFruit | null = null;
-    let bestScore = -Infinity;
-    for (const f of fruits) {
-      if (!f.landed || f.lockTimer > 0) continue;
+    // Keep current target sticky (hysteresis) so bots never thrash between two fruits every frame
+    let targetFruit = bot.botTargetId != null
+      ? fruits.find((f) => f.id === bot.botTargetId && f.landed && f.lockTimer <= 0) ?? null
+      : null;
+
+    const scoreFruit = (f: GroundFruit): number => {
       const d = Math.hypot(f.x - bot.x, f.z - bot.z);
-      const val = FRUIT_DEFS[f.kind].points * 1.4 - d * 9;
-      if (val > bestScore) {
-        bestScore = val;
-        targetFruit = f;
+      let crowded = 0;
+      for (const other of allBots) {
+        if (!other.isBot || other.player.id === bot.player.id) continue;
+        if (other.botTargetId === f.id || Math.hypot(f.x - other.x, f.z - other.z) + 0.4 < d) {
+          crowded += 12;
+        }
       }
+      return FRUIT_DEFS[f.kind].points * 1.35 - d * 8.5 - crowded;
+    };
+
+    if (!targetFruit || bot.botRetargetTimer <= 0) {
+      let bestFruit: GroundFruit | null = targetFruit;
+      let bestScore = targetFruit ? scoreFruit(targetFruit) + 14 : -Infinity; // +14 stickiness bonus
+      for (const f of fruits) {
+        if (!f.landed || f.lockTimer > 0) continue;
+        const val = scoreFruit(f) + (f.kind === "star" ? 28 : 0);
+        if (val > bestScore) {
+          bestScore = val;
+          bestFruit = f;
+        }
+      }
+      if (bestFruit?.id !== bot.botTargetId) {
+        bot.botTargetId = bestFruit ? bestFruit.id : null;
+        bot.botRetargetTimer = 0.55 + Math.random() * 0.25;
+      }
+      targetFruit = bestFruit;
     }
 
     if (targetFruit) {
       const dx = targetFruit.x - bot.x;
       const dz = targetFruit.z - bot.z;
       const d = Math.hypot(dx, dz) || 1;
-      bot.vx = dx / d;
-      bot.vz = dz / d;
-      bot.facingX = bot.vx;
-      bot.facingZ = bot.vz;
-      if (d < PICKUP_RANGE - 0.1 && bot.botThinkTimer <= 0) {
+      // Gentle arrival braking near pickup distance prevents overshooting & wiggling
+      const pace = d < 1.15 ? 0.52 + (d / 1.15) * 0.42 : 0.94;
+      const desX = (dx / d) * pace + sepX * 0.55;
+      const desZ = (dz / d) * pace + sepZ * 0.55;
+      const dm = Math.hypot(desX, desZ);
+      steerToward(dm > 1 ? desX / dm : desX, dm > 1 ? desZ / dm : desZ, 6.8);
+
+      if (d < PICKUP_RANGE - 0.08 && bot.botThinkTimer <= 0) {
         handleActionA(bot);
-        bot.botThinkTimer = 0.22;
-      } else if (d > 2.4 && bot.dashCooldown <= 0 && Math.random() < 0.015) {
+        bot.botThinkTimer = 0.34;
+        bot.botTargetId = null;
+        bot.botRetargetTimer = 0.2;
+      } else if (
+        d > 3.1 &&
+        (targetFruit.kind === "star" || targetFruit.kind === "melon") &&
+        bot.botDashTimer <= 0 &&
+        bot.dashCooldown <= 0
+      ) {
         handleActionB(bot);
+        bot.botDashTimer = 4.8 + Math.random() * 3.0;
       }
       return;
     }
 
-    // Gentle wandering when no fruit landed yet
-    if (bot.botThinkTimer <= 0) {
-      const a = Math.random() * Math.PI * 2;
-      bot.vx = Math.cos(a) * 0.5;
-      bot.vz = Math.sin(a) * 0.5;
-      bot.botThinkTimer = 1.1;
-    }
+    // Calm gentle wandering around the sunny inner orchard when no fruits are on the ground
+    bot.botWanderAngle += dt * 0.55;
+    const goalX = Math.cos(bot.botWanderAngle) * 2.3;
+    const goalZ = Math.sin(bot.botWanderAngle) * 2.3;
+    const wx = goalX - bot.x;
+    const wz = goalZ - bot.z;
+    const wd = Math.hypot(wx, wz) || 1;
+    const wanderX = (wx / wd) * 0.42 + sepX * 0.4;
+    const wanderZ = (wz / wd) * 0.42 + sepZ * 0.4;
+    steerToward(wanderX, wanderZ, 4.0);
   };
 
   let rafId = 0;
@@ -808,7 +890,7 @@ export function mountHarvest3DGame(
         let diff = targetAngle - h.facingAngle;
         while (diff > Math.PI) diff -= Math.PI * 2;
         while (diff < -Math.PI) diff += Math.PI * 2;
-        h.facingAngle += diff * Math.min(1, dt * 16);
+        h.facingAngle += diff * Math.min(1, dt * 10.5);
 
         const sq = h.squashTimer > 0 ? 1.15 : 1.0;
         h.rig.root.position.set(h.x, 0, h.z);
