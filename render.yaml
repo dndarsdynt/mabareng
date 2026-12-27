@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: mabareng-server
+    runtime: node
+    plan: free
+    region: singapore
+    branch: main
+    buildCommand: npm install && npm run build --workspace=@party/shared && npm run build --workspace=@party/server
+    startCommand: npm run start --workspace=@party/server
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "20.18.0"
+      - key: CORS_ORIGIN
+        sync: false
