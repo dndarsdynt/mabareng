@@ -1,64 +1,77 @@
 # Mabareng
 
-Platform multiplayer party games berbasis browser. Laptop menjadi layar utama, smartphone tiap pemain menjadi controller analog. Pemain bergabung lewat QR code atau kode room 4 karakter tanpa instalasi dan tanpa akun.
+Browser-based multiplayer party game platform. A laptop serves as the shared main screen, and each player uses their smartphone as a landscape analog controller. Players join with a QR code or a 4-character room code without creating an account or installing an app.
 
-## Status Pengembangan (MVP)
+## Features (MVP)
 
-Proyek dikerjakan bertahap sesuai [PRD.md](./PRD.md):
+- **Room and lobby sync:** Create a room, join by QR code or 4-character code, pick a nickname and avatar (12 pastel unisex options), atomic host assignment, and real-time lobby sync for up to 10 smartphones.
+- **Mobile controller:** 60-second reconnect window, landscape 360-degree analog joystick, multi-touch A/B buttons, draggable floating menu, landscape prompt, and a 2D test arena on the host screen.
+- **Game catalog:** Carousel catalog (`All Games`), game detail view, min/max player validation, player selection when lobby size exceeds game limits, and host controller navigation.
+- **Cookmate! 3D:** First cooperative 3D game built with Three.js, procedural cafe diorama, contextual action labels, ticket rail HUD, and analog timer.
+- **Results and recovery:** 1 to 3 star result screen, replay, return to catalog, and disconnect handling during active rounds.
 
-- [x] **Tahap 1**: Room, QR code, kode unik 4 karakter, nickname & 12 avatar pastel unisex, penetapan Host atomik, dan sinkronisasi lobby realtime (maksimal 10 smartphone).
-- [x] **Tahap 2**: Reconnect 60 detik, controller landscape dengan **joystick analog 360°**, multi-touch tombol A/B, menu mengambang yang bisa digeser, ajakan putar landscape, dan arena uji 2D di laptop.
-- [x] **Tahap 3**: Katalog carousel (`All Games`), detail game, validasi min/max peserta, pemilihan peserta saat pemain melebihi batas, dan navigasi penuh dari analog HP Host.
-- [x] **Tahap 4**: Game pertama cooperative 3D **Cookmate!** (Three.js, diorama kafe prosedural, label aksi kontekstual, HUD rel tiket & timer analog).
-- [x] **Tahap 5**: Layar hasil (bintang 1/2/3), main ulang, kembali ke katalog, dan penanganan putus koneksi saat ronde berjalan.
-
-## Struktur Repositori
+## Repository Structure
 
 ```text
 mabareng/
-├── PRD.md                  # Kebutuhan produk, aturan bisnis, acceptance criteria
-├── design.md               # Arah visual Modern Cozy Pastel Unisex & token CSS
-├── architecture.md         # Struktur monorepo, kontrak event Socket.IO, hosting
+├── PRD.md                  # Product requirements and acceptance criteria (Indonesian)
+├── design.md               # Visual direction and CSS design tokens (Indonesian)
+├── architecture.md         # Monorepo layout, Socket.IO contracts, hosting notes (Indonesian)
 ├── packages/
-│   └── shared/             # Tipe TypeScript, event, avatar, katalog, validasi
+│   └── shared/             # Shared TypeScript types, events, avatars, catalog, validation
 └── apps/
-    ├── server/             # Node.js + Socket.IO (in-memory store, validasi peran)
-    └── web/                # React + Vite + TypeScript (laptop UI & controller HP)
+    ├── server/             # Node.js + Socket.IO server (in-memory store, role checks)
+    └── web/                # React + Vite + TypeScript + Three.js (host UI & phone controller)
 ```
 
-## Menjalankan di Lokal
+## Tech Stack
 
-Prasyarat: **Node.js 20.12+**
+- TypeScript 5.7, npm workspaces monorepo
+- Server: Node.js 20.12+, Socket.IO 4.8, tsx
+- Web: React 18, Vite 6, Socket.IO Client, Three.js, `qrcode.react`
+- Deployment configs: `vercel.json`, `render.yaml`, `Dockerfile`
+
+## Local Setup
+
+Prerequisite: Node.js 20.12 or newer.
 
 ```bash
 npm install
 npm run dev
 ```
 
-- Server realtime: `http://localhost:3001` (endpoint cek: `/health`)
-- Aplikasi web: `http://localhost:5173` (proxy `/socket.io` sudah aktif di Vite)
-- Preview solo Cookmate! 3D (khusus mode dev): `http://localhost:5173/preview/dapur-santai` (kontrol keyboard untuk Dina: WASD/Panah, Spasi/E = A, Shift/Q = B)
+- Real-time server: `http://localhost:3001` (health endpoint: `/health`)
+- Web app: `http://localhost:5173` (Vite proxies `/socket.io` to the server)
+- Solo 3D preview for Cookmate! (dev mode only): `http://localhost:5173/preview/dapur-santai` (WASD/Arrow keys to move, Space/E for A, Shift/Q for B)
 
-### Uji Pakai Smartphone Asli (1 Wi-Fi)
+### Testing with a Phone on the Same Wi-Fi
 
-1. Cek IP LAN laptop (misal `192.168.1.6`).
-2. Buka di browser **laptop**: `http://<IP-LAN-laptop>:5173` (bukan `localhost`, agar QR code mengarah ke IP LAN).
-3. Buat room, lalu pindai QR code dari kamera smartphone.
-4. Pastikan port `5173` tidak diblokir firewall laptop.
+1. Check your laptop's LAN IP address (for example `192.168.1.6`).
+2. Open `http://<laptop-lan-ip>:5173` on the laptop instead of `localhost`, so the QR code points to your LAN IP.
+3. Create a room and scan the QR code with your phone camera.
+4. Make sure port `5173` is allowed through the laptop firewall.
 
-Untuk build & cek tipe seluruh workspace:
+### Build and Typecheck
 
 ```bash
 npm run build
 npm run typecheck
 ```
 
-## Konfigurasi Environment
+## Environment Variables
 
-Lihat [.env.example](./.env.example). Jangan pernah meng-commit file `.env` atau kunci rahasia ke repositori.
+See [.env.example](./.env.example). Do not commit `.env` files or secrets to the repository.
 
-## Dokumentasi Terkait
+## Project Documentation
 
-- [PRD.md](./PRD.md) (v0.2)
-- [design.md](./design.md) (Modern Cozy Pastel Unisex, kontras WCAG AA)
-- [architecture.md](./architecture.md) (v0.1)
+The detailed product and engineering specs are written in Indonesian:
+
+- [PRD.md](./PRD.md)
+- [design.md](./design.md)
+- [architecture.md](./architecture.md)
+- [game-design.md](./game-design.md)
+- [game-design-rebut-panen.md](./game-design-rebut-panen.md)
+
+## License
+
+MIT. See [LICENSE](./LICENSE).
